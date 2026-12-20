@@ -415,15 +415,15 @@ const ASCII3D = (() => {
 
   // Card pose in the deck's local frame (before the rigid group move): the
   // single evaluator behind addDeck, probe and the self-check gate.
-  function poseOf(t, i) {
-    const S = STEPS[i];
+  function poseOf(t, i, stepsArr = STEPS) {
+    const S = stepsArr[i];
     return [
-      FAN[i].x + springSeq(t, S.x.list, S.x.w, S.x.damp),
-      FAN[i].y + springSeq(t, S.y.list, S.y.w, S.y.damp),
-      FAN[i].z + springSeq(t, S.z.list, S.z.w, S.z.damp),
-      FAN[i].roll + springSeq(t, S.roll.list, S.roll.w, S.roll.damp),
-      FAN[i].yaw + springSeq(t, S.yaw.list, S.yaw.w, S.yaw.damp),
-      FAN[i].pitch + springSeq(t, S.pitch.list, S.pitch.w, S.pitch.damp)
+      (S.x.base ?? FAN[i].x) + springSeq(t, S.x.list, S.x.w, S.x.damp),
+      (S.y.base ?? FAN[i].y) + springSeq(t, S.y.list, S.y.w, S.y.damp),
+      (S.z.base ?? FAN[i].z) + springSeq(t, S.z.list, S.z.w, S.z.damp),
+      (S.roll.base ?? FAN[i].roll) + springSeq(t, S.roll.list, S.roll.w, S.roll.damp),
+      (S.yaw.base ?? FAN[i].yaw) + springSeq(t, S.yaw.list, S.yaw.w, S.yaw.damp),
+      (S.pitch.base ?? FAN[i].pitch) + springSeq(t, S.pitch.list, S.pitch.w, S.pitch.damp)
     ];
   }
   // Local-frame OBB corners of every card at t. The group move is a rigid
@@ -442,10 +442,14 @@ const ASCII3D = (() => {
     return boxes;
   }
 
-  function addDeck(t, sc, yaw, pitch, roll, gx, gy) {
+  function addDeck(t, sc, yaw, pitch, roll, gx, gy, stepsArr = STEPS, breatheT = -1) {
     probePose.length = 0;
     for (let i = 0; i < NC; i++) {
-      const [px, py, pz, cr, cy, cp] = poseOf(t, i);
+      let [px, py, pz, cr, cy, cp] = poseOf(t, i, stepsArr);
+      if (breatheT >= 0) {
+        py += 0.012 * sin(breatheT * 0.85 + i * 0.7);
+        cr += 0.008 * sin(breatheT * 0.68 + i * 0.9);
+      }
       probePose.push([px, py, pz, cr, cy, cp]);
 
       for (let k = 0; k < 8; k++) {
@@ -560,8 +564,9 @@ const ASCII3D = (() => {
   // that pins every glyph advance to one cell. One fillText per run instead of
   // one per cell keeps 192×104 at a few ms per frame even on software canvas.
   const runs = [];
-  function drawGrid() {
+  function drawGrid(bgFocus = 1) {
     const C = TOKENS.colors;
+    const f = clamp(bgFocus, 0, 1);
     const cw = W / COLS, ch = H / ROWS;
     rect(0, 0, W, H, C.depth);
     const g = c.createLinearGradient(0, 0, W, H);
@@ -588,7 +593,14 @@ const ASCII3D = (() => {
 
     const fontSize = min(ch * 1.14, cw * 1.60);
     const palette = [C.cobaltStrong, C.edgeBlue, C.aqua, C.paper];
-    const palpha = [0.70, 0.80, 0.80, 0.90];
+    const palpha = [
+      0.24 + 0.46 * f,
+      0.28 + 0.52 * f,
+      0.30 + 0.50 * f,
+      0.28 + 0.62 * f
+    ];
+    const shAlpha = 0.18 + 0.44 * f;
+    const hlAlpha = 0.015 + 0.145 * f;
     c.save();
     c.font = '700 ' + fontSize + 'px "Cascadia Code", "Consolas", "DejaVu Sans Mono", monospace';
     c.textAlign = "left"; c.textBaseline = "middle";
@@ -598,9 +610,9 @@ const ASCII3D = (() => {
     if (spaced) c.letterSpacing = ls.toFixed(3) + "px";
     const ox = spaced ? (cw - adv) / 2 : 0;
     if (spaced) {
-      const led = 0.62, shx = 0.9, shy = 1.0, hlx = 0.45, hly = 0.55;
+      const shx = 0.9, shy = 1.0, hlx = 0.45, hly = 0.55;
       // soft shadow first (same layer for every tone)
-      c.globalAlpha = led; c.fillStyle = C.inkShadow;
+      c.globalAlpha = shAlpha; c.fillStyle = C.inkShadow;
       for (let i = 0; i < runs.length; i++) {
         const run = runs[i];
         c.fillText(run.str, run.q0 * cw + ox + shx, (run.r + 0.5) * ch + shy);
@@ -610,7 +622,7 @@ const ASCII3D = (() => {
         c.globalAlpha = palpha[run.tone]; c.fillStyle = palette[run.tone];
         c.fillText(run.str, run.q0 * cw + ox, (run.r + 0.5) * ch);
       }
-      c.globalAlpha = 0.16; c.fillStyle = C.paper;
+      c.globalAlpha = hlAlpha; c.fillStyle = C.paper;
       for (let i = 0; i < runs.length; i++) {
         const run = runs[i];
         if (run.tone !== 3) continue;
@@ -621,40 +633,159 @@ const ASCII3D = (() => {
       c.textAlign = "center";
       for (let i = 0; i < runs.length; i++) {
         const run = runs[i], y = (run.r + 0.5) * ch;
-        c.globalAlpha = 0.62; c.fillStyle = C.inkShadow;
+        c.globalAlpha = shAlpha; c.fillStyle = C.inkShadow;
         for (let k = 0; k < run.str.length; k++) c.fillText(run.str[k], (run.q0 + k + 0.5) * cw + 0.9, y + 1.0);
         c.globalAlpha = palpha[run.tone]; c.fillStyle = palette[run.tone];
         for (let k = 0; k < run.str.length; k++) c.fillText(run.str[k], (run.q0 + k + 0.5) * cw, y);
         if (run.tone === 3) {
-          c.globalAlpha = 0.16; c.fillStyle = C.paper;
+          c.globalAlpha = hlAlpha; c.fillStyle = C.paper;
           for (let k = 0; k < run.str.length; k++) c.fillText(run.str[k], (run.q0 + k + 0.5) * cw - 0.45, y - 0.55);
         }
       }
     }
     c.restore();
+
+  }
+
+  // ---------- chapter-timed spring schedule (same curves, same speeds) ----------
+  // Reuses the exact cardistry spring sequences (WIND, POSE_W/Z, FLIP_W/Z, BODY_W/Z,
+  // ROLL_W/Z, ZOOM_W/Z, CAM_W/Z, ZIP_ORDER, SCAT_OUT, UNFLIP_LEAD, SLIDE_LEAD),
+  // triggered ONLY at chapter boundaries T[1..5] instead of the fixed 12s loop times.
+  let chCacheKey = "", chTrack = null;
+  function buildChapterTrack(times) {
+    const key = times.join(",");
+    if (key === chCacheKey && chTrack) return chTrack;
+    const t0 = 0.08; // opening spawn / fan-out beat
+    const t1 = times[1] ?? 4.2;
+    const t2 = times[2] ?? 8.6;
+    const t3 = times[3] ?? 13.4;
+    const t4 = times[4] ?? 18.0;
+    const t5 = times[5] ?? 22.6;
+    const tR = t4 + 0.50;
+    // Opening rest state before t0: compact folded stack slightly low & back
+    const init = { gx: -1.45, gy: -0.58, zoom: 0.58, roll: -0.22, yaw: -0.82, pitch: 0.34, cam: [0.32, 0.06, 6.75] };
+    const seqOpen = (v0, keys) => {
+      const steps = []; let prev = v0;
+      for (let i = 0; i < keys.length; i++) {
+        const tt = keys[i][0], vv = keys[i][1], d = vv - prev;
+        if (abs(d) > 1e-9) {
+          if (i > 0) steps.push([tt - WIND_T, -WIND * d]);
+          steps.push([tt, i > 0 ? (1 + WIND) * d : d]);
+        }
+        prev = vv;
+      }
+      return steps;
+    };
+    const seqVecOpen = (v0, keys) => {
+      const steps = []; let px = v0[0], py = v0[1], pz = v0[2];
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i], dx = k[1] - px, dy = k[2] - py, dz = k[3] - pz;
+        if (abs(dx) + abs(dy) + abs(dz) > 1e-9) {
+          if (i > 0) steps.push([k[0] - WIND_T, -WIND * dx, -WIND * dy, -WIND * dz]);
+          const m = i > 0 ? (1 + WIND) : 1;
+          steps.push([k[0], m * dx, m * dy, m * dz]);
+        }
+        px = k[1]; py = k[2]; pz = k[3];
+      }
+      return steps;
+    };
+    const gx = seqOpen(init.gx, [[t0, GX0], [t1, -0.24], [t2, -0.52], [t3, -0.58], [tR, -0.24], [t5, GX0]]);
+    const gy = seqOpen(init.gy, [[t0, GY0], [t1, 0.14], [t2, 0.22], [t3, 0.06], [tR, 0.14], [t5, GY0]]);
+    const zoom = seqOpen(init.zoom, [[t0, ZOOM0], [t1, 1.56], [t2, 1.68], [t3, 1.18], [tR, 1.56], [t5, ZOOM0]]);
+    const roll = seqOpen(init.roll, [[t0, ROLL0], [t1, -0.04], [t2, 0.10], [t3, -0.22], [tR, 0.00], [t5, ROLL0]]);
+    const yaw = seqOpen(init.yaw, [[t0, YAW0], [t1, -0.26], [t2, 1.08], [t3, 0.20], [tR, -0.14], [t5, YAW0]]);
+    const pitch = seqOpen(init.pitch, [[t0, PITCH0], [t1, 0.18], [t2, -0.28], [t3, 0.20], [tR, 0.10], [t5, PITCH0]]);
+    const cam = seqVecOpen(init.cam, [
+      [t0, CAM0[0], CAM0[1], CAM0[2]],
+      [t1, 0.48, 0.38, 4.76],
+      [t2, -0.82, 0.28, 4.26],
+      [t3, 0.62, 0.20, 6.38],
+      [tR, 0.24, 0.28, 4.80],
+      [t5, CAM0[0], CAM0[1], CAM0[2]]
+    ]);
+    const cardSteps = [];
+    for (let i = 0; i < NC; i++) {
+      const zOrd = ZIP_ORDER[i], rzOrd = 2 - ZIP_ORDER[i];
+      const tInit = t0 + i * 0.050;
+      const tG = t1 + zOrd * 0.055;
+      const tSP = t2 + abs(i - MID) * 0.042;
+      const tS = t3 + i * 0.055;
+      const tS2 = tS + SCAT_OUT;
+      const tU = t4 - UNFLIP_LEAD + i * 0.028;
+      const tH = t4 + SLIDE_LEAD + rzOrd * 0.050;
+      const tO = t5 + i * 0.050;
+      const st = {};
+      for (const k of KEYS) {
+        const A = FAN[i][k], B = STACK[i][k], SP = SPLIT_POSE[i][k], C = SCAT[i][k];
+        const flipKey = k === "yaw" || k === "pitch";
+        const depthKey = k === "z";
+        // Start from STACK at t=0, fan out immediately at tInit -> A, then follow chapters
+        const seq = [
+          [tInit, A],
+          [tG, B],
+          [tSP, SP],
+          flipKey || depthKey ? [tS2, C] : [tS, C],
+          flipKey || depthKey ? [tU, B] : [tH, B],
+          [tO, A]
+        ];
+        const steps = []; let prev = B;
+        const wind = flipKey || depthKey ? 0 : WIND;
+        for (let s = 0; s < seq.length; s++) {
+          const d = seq[s][1] - prev;
+          if (abs(d) > 1e-9) {
+            if (wind && s > 0) steps.push([seq[s][0] - WIND_T, -wind * d]);
+            steps.push([seq[s][0], (wind && s > 0 ? 1 + wind : 1) * d]);
+          }
+          prev = seq[s][1];
+        }
+        const quick = flipKey || depthKey;
+        st[k] = { list: steps, w: quick ? FLIP_W : POSE_W, damp: quick ? FLIP_Z : POSE_Z, base: B };
+      }
+      cardSteps.push(st);
+    }
+    chCacheKey = key;
+    chTrack = { init, gx, gy, zoom, roll, yaw, pitch, cam, cardSteps };
+    return chTrack;
   }
 
   // ---------- scene director ----------
   const camOff = [0, 0, 0];
-  function frameAt(t) {
-    const yaw = YAW0 + springSeq(t, YAW_STEPS, BODY_W, BODY_Z);
-    const pitch = PITCH0 + springSeq(t, PITCH_STEPS, BODY_W, BODY_Z);
-    const roll = ROLL0 + springSeq(t, GROLL_STEPS, ROLL_W, ROLL_Z);
-    const sc = ZOOM0 + springSeq(t, ZOOM_STEPS, ZOOM_W, ZOOM_Z);
-    const gx = GX0 + springSeq(t, GX_STEPS, BODY_W, BODY_Z);
-    const gy = GY0 + springSeq(t, GY_STEPS, BODY_W, BODY_Z);
-    springVec(t, CAM_STEPS, CAM_W, CAM_Z, camOff);
-    const cx = CAM0[0] + camOff[0], cy = CAM0[1] + camOff[1], cz = CAM0[2] + camOff[2];
+  function frameAt(t, chapterMode = false, rawT = t) {
+    const useChapters = chapterMode && typeof T !== "undefined" && T.length > 1;
+    const tr = useChapters ? buildChapterTrack(T) : null;
+    const evT = useChapters ? rawT : t;
+    let yaw = (tr ? tr.init.yaw : YAW0) + springSeq(evT, tr ? tr.yaw : YAW_STEPS, BODY_W, BODY_Z);
+    let pitch = (tr ? tr.init.pitch : PITCH0) + springSeq(evT, tr ? tr.pitch : PITCH_STEPS, BODY_W, BODY_Z);
+    let roll = (tr ? tr.init.roll : ROLL0) + springSeq(evT, tr ? tr.roll : GROLL_STEPS, ROLL_W, ROLL_Z);
+    const sc = (tr ? tr.init.zoom : ZOOM0) + springSeq(evT, tr ? tr.zoom : ZOOM_STEPS, ZOOM_W, ZOOM_Z);
+    let gx = (tr ? tr.init.gx : GX0) + springSeq(evT, tr ? tr.gx : GX_STEPS, BODY_W, BODY_Z);
+    let gy = (tr ? tr.init.gy : GY0) + springSeq(evT, tr ? tr.gy : GY_STEPS, BODY_W, BODY_Z);
+    springVec(evT, tr ? tr.cam : CAM_STEPS, CAM_W, CAM_Z, camOff);
+    const c0 = tr ? tr.init.cam : CAM0;
+    let cx = c0[0] + camOff[0], cy = c0[1] + camOff[1], cz = c0[2] + camOff[2];
+    if (useChapters) {
+      // Gentle idle breathing between chapter cuts
+      gx    += 0.022 * sin(rawT * 0.72);
+      gy    += 0.020 * sin(rawT * 0.60 + 0.6);
+      yaw   += 0.032 * sin(rawT * 0.54 + 0.2);
+      pitch += 0.020 * sin(rawT * 0.48 + 1.1);
+      cz    += 0.09  * sin(rawT * 0.46);
+    }
     setCam([cx, cy, cz], [0, 0, 0], 38);
     zb.fill(Infinity); ptb.fill(0); pfb.fill(0);
     triCount = 0;
-    addDeck(t, sc, yaw, pitch, roll, gx, gy);
+    addDeck(evT, sc, yaw, pitch, roll, gx, gy, tr ? tr.cardSteps : STEPS, useChapters ? rawT : -1);
     buildGrid();
     last.cam[0] = cx; last.cam[1] = cy; last.cam[2] = cz;
     last.gx = gx; last.gy = gy; last.zoom = sc; last.roll = roll; last.yaw = yaw; last.pitch = pitch;
-    return t;
+    return evT;
   }
-  function draw(t) { frameAt(((t % LOOP) + LOOP) % LOOP); drawGrid(); }
+  function draw(t) {
+    const inVideo = typeof T !== "undefined" && Array.isArray(T) && T.length > 1;
+    frameAt(((t % LOOP) + LOOP) % LOOP, inVideo, t);
+    // In video mode, keep the 3D card deck permanently recessed (low presence) so foreground stays dominant.
+    drawGrid(inVideo ? 0 : 1);
+  }
   function grid(t) {
     const lt = ((t % LOOP) + LOOP) % LOOP;
     frameAt(lt);

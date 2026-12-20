@@ -56,8 +56,24 @@ function header(t){const i=chapterAt(t),ch=JOB.chapters[i],age=t-T[i],exit=i===J
  text(String(i+1).padStart(2,'0'),47,46,19,aqua,800);
  const left=44;const available=710;let size=Math.min(ch.titleSize||65,65*available/Math.max(1,serifMetrics(ch.en,65,700).width));
  steppedEn(ch.en,left,113,size,paper,age,exit);
- if(JOB.style==='geometry-plates')plateCN(ch.zh,50,159,32,age-PLATE_ENTRANCE.delay,exit);else steppedCN(ch.zh,50,159,32,age-.12,exit);
- if(g>=1&&ch.icon!==null&&ch.icon!==undefined){let shift=exit>=0?Math.floor(exit*TOKENS.motion.typeFPS)*13:[0,12,-5,2,0][Math.min(g,4)];let xx=780;semantic(ch.icon,xx+shift,63,51)}
+ if(!JOB.hideHeaderZh){if(JOB.style==='geometry-plates')plateCN(ch.zh,50,159,32,age-PLATE_ENTRANCE.delay,exit);else steppedCN(ch.zh,50,159,32,age-.12,exit);}
+ if(ch.icon!==null&&ch.icon!==undefined){
+  const iconAge=age-0.06;
+  if(iconAge>=0){
+   const ps=TOKENS.motion.promptSpring||{stiffness:320,damping:18.5,mass:0.65};
+   const outDur=4/TOKENS.motion.typeFPS;
+   const uOut=exit>=0?ease(clamp(exit/outDur)):0;
+   const scIn=Math.max(0,springResponse(iconAge,ps.stiffness,ps.damping,ps.mass));
+   const sc=scIn*mix(1,0.35,uOut);
+   const ia=clamp(iconAge/0.11)*(1-uOut);
+   if(ia>0.005&&sc>0.01){
+    const xx=780,yy=63,sz=51,cx=xx+sz*0.5,cy=yy+sz*0.5;
+    c.save();c.translate(cx,cy);c.scale(sc,sc);c.translate(-cx,-cy);
+    alpha(ia,()=>semantic(ch.icon,xx,yy,sz));
+    c.restore();
+   }
+  }
+ }
 }
 function background(t){const mode=brandBackgroundMode(JOB);brandBackground(t,mode,chapterAt(t),JOB.chapters.map(ch=>ch.wave));rect(0,677,W,43,TOKENS.colors.stage);line(48,677,912,677,TOKENS.colors.footerLine,1);line(48,677,48+864*clamp(t/D),677,aqua,2);small(JOB.series||'THEORYU / MOTION',48,705,dim)}
 // Continuous object track. A whole track belongs to one persistent visual object, not to pages.
@@ -177,13 +193,13 @@ const PROMPT_INPUT_PALETTE = Object.freeze({
 // pure-black obsidian surface, continuous circle -> iOS squircle capsule morph,
 // bottom-anchored upward growth, blue-dominant 4-color sparkle & rim bloom,
 // underdamped spring overshoot via tokens.motion.promptSpring and the shared springResponse().
-function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一个草地的变体。',model='Nano Banana 3',refLabel='母版_土地.png',showRef=true,loop=4.6,seed=7}={}){
+function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一个草地的变体。',model='Nano Banana 3',refLabel='母版_土地.png',refImage=null,showRef=true,loop=4.6,seed=7}={}){
  const PAL=PROMPT_INPUT_PALETTE;
  const spToken=TOKENS.motion.promptSpring;
  const sp=(dt)=>springResponse(Math.max(0,dt),spToken.stiffness,spToken.damping,spToken.mass);
  const inv=(u,a,b)=>clamp((u-a)/(b-a));
  const local=loop>0?((t%loop)+loop)%loop:Math.max(0,t);
- const orbSize=56,baseH=110,tallH=showRef?166:110;
+ const orbSize=62,baseH=122,tallH=showRef?198:122;
  const enterP=sp(local-0.08);
  const expW=sp(local-0.52);
  const expH1=sp(local-0.54);
@@ -282,13 +298,19 @@ function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一
  c.save();
  c.globalAlpha*=op;
 
- // Cool-blue ambient bloom behind shell (zero pink cast)
- const ag=c.createRadialGradient(cx,by+scH/2,scH*0.18,cx,by+scH/2,Math.max(scW,scH)*0.68);
+ // Compact elliptical soft bloom hugging the capsule (never reaches y=677 footer or canvas bottom)
+ const bRx=scW*0.56+32,bRy=scH*0.72+44,bCy=by+scH/2;
+ c.save();
+ c.translate(cx,bCy);
+ c.scale(bRx/bRy,1);
+ const ag=c.createRadialGradient(0,0,bRy*0.10,0,0,bRy);
  ag.addColorStop(0,PAL.bloomCore);
- ag.addColorStop(0.55,PAL.bloomMid);
+ ag.addColorStop(0.38,PAL.bloomMid);
+ ag.addColorStop(0.72,PAL.bloomEdge);
  ag.addColorStop(1,PAL.bloomEdge);
  c.fillStyle=ag;
- c.fillRect(bx-48,by-48,scW+96,scH+96);
+ c.fillRect(-bRy,-bRy,bRy*2,bRy*2);
+ c.restore();
 
  // Pure-black obsidian shell with subtle cool-blue outer bloom
  c.save();
@@ -345,8 +367,8 @@ function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一
   const innerW=width;
   const lx=cx-innerW/2+padL;
   const rx=cx+innerW/2-padR;
-  const footY=bottomY-30+liftY;
-  const lineY=footY-44;
+  const footY=bottomY-34+liftY;
+  const lineY=footY-52;
   c.save();
   c.globalAlpha*=inOp;
 
@@ -354,8 +376,8 @@ function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一
   if(showRef){
    const chipP=sp(local-1.12);
    if(chipP>0.02){
-    const cyChip=lineY-50+mix(10,0,chipP);
-    const chipW=138,chipH=42;
+    const cyChip=lineY-76+mix(10,0,chipP);
+    const chipW=164,chipH=46;
     c.save();
     c.globalAlpha*=clamp(chipP*1.2);
     traceSuper(lx,cyChip,chipW,chipH,18,3.2);
@@ -364,12 +386,17 @@ function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一
     c.strokeStyle=PAL.hairline;
     c.lineWidth=1;
     c.stroke();
-    drawDirtThumb(lx+4,cyChip+4,34);
+    if(refImage&&refImage.complete&&refImage.naturalWidth>0){
+     c.save();traceSuper(lx+5,cyChip+5,36,36,10,3.2);c.clip();
+     c.imageSmoothingEnabled=false;c.drawImage(refImage,lx+5,cyChip+5,36,36);c.restore();
+    }else{
+     drawDirtThumb(lx+5,cyChip+5,36);
+    }
     c.fillStyle=PAL.letter;
-    c.font='500 19px "PingFang SC","Microsoft YaHei",sans-serif';
+    c.font='600 21px "PingFang SC","Microsoft YaHei",sans-serif';
     c.textBaseline='middle';
     c.textAlign='left';
-    c.fillText(refLabel.replace(/\.png$/i,''),lx+46,cyChip+chipH/2+1);
+    c.fillText(refLabel.replace(/\.png$/i,''),lx+48,cyChip+chipH/2+1);
     c.restore();
    }
   }
@@ -379,7 +406,7 @@ function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一
   const count=Math.floor(typeP*prompt.length+0.0001);
   const shown=prompt.slice(0,count);
   c.fillStyle=PAL.letter;
-  c.font='500 20px "PingFang SC","Microsoft YaHei",sans-serif';
+  c.font='600 25px "PingFang SC","Microsoft YaHei",sans-serif';
   c.textBaseline='middle';
   c.textAlign='left';
   c.fillText(shown,lx,lineY);
@@ -394,13 +421,16 @@ function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一
    c.shadowColor=PAL.caretShadow;
    c.shadowBlur=10;
    c.fillStyle=PAL.cyan;
-   c.fillRect(lx+tw+4,lineY-10,2.5,20);
+   c.fillRect(lx+tw+5,lineY-13,3,26);
    c.restore();
   }
 
-  // Model pill (charcoal chip + replicated Gemini icon)
-  const pillW=172,pillH=32;
-  traceSuper(lx,footY-pillH/2,pillW,pillH,16,2.6);
+  // Model pill (charcoal chip + replicated Gemini icon, auto-sized to display full model name)
+  c.font='500 19px "JetBrains Mono","Microsoft YaHei",monospace';
+  const modelText=String(model||'Nano Banana 3');
+  const pillH=34;
+  const pillW=Math.max(176,Math.ceil(c.measureText(modelText).width)+50);
+  traceSuper(lx,footY-pillH/2,pillW,pillH,17,2.6);
   c.fillStyle=PAL.chip;
   c.fill();
   c.strokeStyle=PAL.hairline;
@@ -408,10 +438,9 @@ function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一
   c.stroke();
   drawSpark(lx+18,footY,9);
   c.fillStyle=PAL.letter;
-  c.font='500 19px "JetBrains Mono","Microsoft YaHei",monospace';
   c.textAlign='left';
   c.textBaseline='middle';
-  c.fillText(model.length>11?'Banana 3':model,lx+34,footY+1);
+  c.fillText(modelText,lx+34,footY+1);
 
   // Send button + single crisp cool-blue ripple
   const ready=local>=2.48;

@@ -1,0 +1,32 @@
+{
+  "elements": [
+    {
+      "id": "dot_loader",
+      "role": "dot_wave",
+      "mode": "reuse",
+      "api": "dotWave"
+    },
+    {
+      "id": "composer",
+      "role": "prompt_input",
+      "mode": "reuse",
+      "api": "promptInput"
+    },
+    {
+      "id": "tile_stage",
+      "role": "pixel_tile_stage",
+      "mode": "new",
+      "reason": "Displays the four real 40x40 ground texture assets (dirt/grass/stone/sand) and soft OpenGL +Y normal-map relighting preview through runtime image() primitive.",
+      "dependencies": [
+        "text"
+      ],
+      "onboarding": "prototype-only"
+    },
+    {
+      "id": "caption",
+      "role": "text",
+      "mode": "reuse",
+      "api": "text"
+    }
+  ]
+}

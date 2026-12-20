@@ -14,7 +14,7 @@ function poly(points,col){c.fillStyle=col;c.beginPath();points.forEach(([x,y],i)
 function line(x,y,X,Y,col=dim,w=1){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()}
 function circ(x,y,r,col,stroke=false,w=1){c.beginPath();c.arc(x,y,r,0,Math.PI*2);if(stroke){c.strokeStyle=col;c.lineWidth=w;c.stroke()}else{c.fillStyle=col;c.fill()}}
 function alpha(a,fn){if(a<=.001)return;c.save();c.globalAlpha*=clamp(a);fn();c.restore()}
-function clip(x,y,w,h,fn){c.save();c.beginPath();c.rect(x,y,w,h);c.clip();fn();c.restore()}
+function clip(x,y,w,h,fn,r=0){c.save();c.beginPath();if(r>0){const k=Math.min(r,w*0.5,h*0.5);c.moveTo(x+k,y);c.arcTo(x+w,y,x+w,y+h,k);c.arcTo(x+w,y+h,x,y+h,k);c.arcTo(x,y+h,x,y,k);c.arcTo(x,y,x+w,y,k);c.closePath()}else c.rect(x,y,w,h);c.clip();fn();c.restore()}
 function text(s,x,y,size,col=paper,weight=700,align='left',serif=true){c.fillStyle=col;serifDraw(s,x,y,size,{weight,align})}
 function en(s,x,y,size,col=paper,align='left'){c.fillStyle=col;serifDraw(s,x,y,size,{weight:700,align,italic:true})}
 function small(s,x,y,col=dim,align='left'){text(s,x,y,19,col,500,align)}

@@ -1,9 +1,9 @@
 {
   "version": "1.33.0",
   "sha256": {
-    "runtime/boot.js": "ae6daa26ddcfd23f055839c66ce561e48f1d1b0c277fe2ed8fefcfd527ed8915",
-    "runtime/components.js": "2b6b1ec824d5ceaf4d630c8dd1a85e66f754114cc5391c9a49eb75a54eaeaf16",
-    "runtime/draw.js": "fd94e4ae2656127e17e15cedc8424846a966f3eb6a6090238eda539cf3931a37",
+    "runtime/boot.js": "40dbc396091deef8113f26caff6f637e84a683e94c157633e516018e9373c10b",
+    "runtime/components.js": "dc26296cbbc2778524784c5fb6904afd70dc930b17d856d40efb484fd96bea04",
+    "runtime/draw.js": "3b7a089ace73846cc2a4fac19857240d76185ff3eef3034f811824269ed77d59",
     "runtime/engine.js": "e34a9262a4672e77d626ab65ded82f4f0fa6c6ed4142dd50215d318ed660dd2e",
     "runtime/grammar.js": "0e9880a4ba62ff7752953584dabb8c18828135a71877fb95cc8bd33e249d6e85",
     "runtime/icons.js": "e85cca18ff1eedffe51844d782f06a49a727ea0934961b1c152d86a15dd732ba",
@@ -27,7 +27,7 @@
     "scripts/build.py": "017cf2046e8eb8fb02f278bb7e688d8f5b1cfbdb84e492511bdc68cbf0cb217e",
     "scripts/fetch_brand_fonts.py": "3c20d81f23a7ef450f354fa5ac27f95ffde6c8cd20c4b0119eeb57585ea87bb8",
     "scripts/test_brand.cjs": "f3eb833e29ef234bee5db7c32d24ad3045e978dc87ada0dc8f7ece46e1d7cc51",
-    "runtime/ascii-art.js": "4f8362b50ee943c4d556ab7354b75494d29bce70a44702c92db94de5e53b0e04",
+    "runtime/ascii-art.js": "496fa0deb711ee120d69903481a9d0f99b0d2959f9362abd57e1cf59e78dc87c",
     "scripts/ascii-density-gate.cjs": "c1d898a800b09fd69bed540644b32313b95e1e4a4c7206b088fe5d64ac94ad3b",
     "scripts/test_ascii_density.cjs": "acf05209069383b12eecbc725484a8b158a48edb879b4fa6e78594be45bdee5a",
     "brand/fallback-fonts.json": "0ab5eed273f7bc10921fa0718b3d236dd853288438e0ffab969b23f243ee22d9",

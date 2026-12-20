@@ -1,0 +1,1432 @@
+// HD-2D pixel ground texture pipeline (34.0s) — Dedicated full-screen semantic kinetic-typography shots + native dotWave + real-time relighting.
+// Beat 1 (0.0-4.6):  Editorial Cover & Final Result Hook — bold 2-line title + live 4-biome 2x2 tiled showcase with real-time normal lighting.
+// Beat 2 (4.6-14.4): [4.6-6.35] Full-screen "抽卡筛选" (ghost discard + viewfinder snap) -> [6.35-9.65] Text-only promptInput -> [9.55-14.4] Native dotWave 2x2 gacha + curation.
+// Beat 3 (14.4-18.6): Winning master flies into promptInput ref chip -> types 3-biome prompt -> Send.
+// Beat 4 (18.6-24.4): [18.6-20.15] Full-screen "一母裂变" (core physically cleaves 1-left + 3-right) -> [20.1-24.4] Solid left master + 3 right native dotWave async variants.
+// Beat 5 (24.4-30.2): [24.4-26.05] Full-screen "法线打光" (sweeping light beam illuminates shadow letters) -> [26.05-30.2] Real-time balanced normal-map relighting.
+// Beat 6 (30.2-34.0): Seamless 2x2 tiled ground showcase + bold closing lockup.
+
+const IMG_MAP = {};
+['dirt', 'dirtCand1', 'dirtCand2', 'dirtCand3', 'grass', 'stone', 'sand', 'stoneNormal', 'stoneLitA', 'stoneLitB'].forEach(k => {
+  const im = new Image();
+  if (ASSETS[k]) im.src = ASSETS[k];
+  IMG_MAP[k] = im;
+});
+
+// Real-time 40x40 normal-map relighting engine (balanced HD-2D key + readable ambient)
+const RELIGHT = (() => {
+  const N = 40;
+  let ready = false, albedo = null, norm = null;
+  const outCv = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  let outCtx = null, outImg = null;
+  if (outCv) { outCv.width = N; outCv.height = N; outCtx = outCv.getContext('2d'); }
+
+  function ensureLoaded() {
+    if (ready) return true;
+    if (!outCtx) return false;
+    const imS = IMG_MAP.stone, imN = IMG_MAP.stoneNormal;
+    if (!imS || !imN || !imS.complete || !imN.complete || !imS.naturalWidth || !imN.naturalWidth) return false;
+    const tmp = document.createElement('canvas');
+    tmp.width = N; tmp.height = N;
+    const tc = tmp.getContext('2d');
+    tc.imageSmoothingEnabled = false;
+    tc.drawImage(imS, 0, 0, N, N);
+    albedo = new Uint8ClampedArray(tc.getImageData(0, 0, N, N).data);
+    tc.clearRect(0, 0, N, N);
+    tc.drawImage(imN, 0, 0, N, N);
+    norm = new Uint8ClampedArray(tc.getImageData(0, 0, N, N).data);
+    outImg = outCtx.createImageData(N, N);
+    ready = true;
+    return true;
+  }
+
+  function render(uL, vL, strength) {
+    if (!ensureLoaded()) return null;
+    const d = outImg.data;
+    const lz = 0.42;
+    const s = clamp(strength, 0, 1);
+    for (let py = 0; py < N; py++) {
+      const v = (py + 0.5) / N;
+      const dy = -(vL - v);
+      for (let px = 0; px < N; px++) {
+        const u = (px + 0.5) / N;
+        const dx = uL - u;
+        const dist2 = dx * dx + dy * dy + lz * lz;
+        const invLen = 1 / Math.sqrt(dist2);
+        const lx = dx * invLen, ly = dy * invLen, lzn = lz * invLen;
+
+        const idx = (py * N + px) * 4;
+        let nx = norm[idx] / 127.5 - 1;
+        let ny = norm[idx + 1] / 127.5 - 1;
+        let nz = norm[idx + 2] / 127.5 - 1;
+        const nLen = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        nx /= nLen; ny /= nLen; nz /= nLen;
+
+        const ndotl = Math.max(0, nx * lx + ny * ly + nz * lzn);
+        const att = 1 / (1 + 1.35 * (dx * dx + dy * dy));
+
+        const hx = lx, hy = ly, hz = lzn + 1;
+        const hLen = Math.sqrt(hx * hx + hy * hy + hz * hz) || 1;
+        const ndoth = Math.max(0, (nx * hx + ny * hy + nz * hz) / hLen);
+        const spec = Math.pow(ndoth, 20) * 0.28 * att;
+
+        const keyR = 1.05 * ndotl * att, keyG = 0.96 * ndotl * att, keyB = 0.82 * ndotl * att;
+        const ambR = 0.44, ambG = 0.49, ambB = 0.62;
+        const rLit = albedo[idx] * (ambR + keyR) + 255 * spec;
+        const gLit = albedo[idx + 1] * (ambG + keyG) + 240 * spec;
+        const bLit = albedo[idx + 2] * (ambB + keyB) + 205 * spec;
+
+        d[idx]     = Math.min(255, Math.max(0, mix(albedo[idx], rLit, s)));
+        d[idx + 1] = Math.min(255, Math.max(0, mix(albedo[idx + 1], gLit, s)));
+        d[idx + 2] = Math.min(255, Math.max(0, mix(albedo[idx + 2], bLit, s)));
+        d[idx + 3] = 255;
+      }
+    }
+    outCtx.putImageData(outImg, 0, 0);
+    return outCv;
+  }
+
+  return { render };
+})();
+
+// Real-time Normal-Map Typography Engine for Shot 4 ("法线打光"):
+// Renders bold beveled glyphs into a true tangent-space OpenGL +Y Up normal map (lavender/cyan/magenta bevels),
+// then sweeps a live point light across the letters so they transform from raw Normal Map -> 3D lit embossed type!
+const TEXT_NORMAL = (() => {
+  const W_TN = 288, H_TN = 156;
+  let built = false, nxArr = null, nyArr = null, nzArr = null, maskArr = null, activeIdx = null;
+  const outCv = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  let outCtx = null, outImg = null;
+  if (outCv) { outCv.width = W_TN; outCv.height = H_TN; outCtx = outCv.getContext('2d'); }
+
+  function build() {
+    if (built) return true;
+    if (!outCtx) return false;
+    const tmp = document.createElement('canvas');
+    tmp.width = W_TN; tmp.height = H_TN;
+    const tc = tmp.getContext('2d');
+    tc.clearRect(0, 0, W_TN, H_TN);
+    const font = SERIF_ART['700'];
+    const sz = 114;
+    const m = serifMetrics('打光', sz, 700);
+    tc.save();
+    tc.fillStyle = 'rgb(255,255,255)';
+    tc.translate(W_TN * 0.5 - m.width * 0.5, H_TN * 0.5 + m.actualBoundingBoxAscent * 0.42);
+    for (const ch of '打光') {
+      const g = font.glyphs[ch];
+      if (g && g[0]) {
+        tc.save();
+        tc.scale(sz / font.units, -sz / font.units);
+        tc.fill(new Path2D(g[0]));
+        tc.restore();
+      }
+      tc.translate((g ? g[1] : 0.6) * sz, 0);
+    }
+    tc.restore();
+
+    const raw = tc.getImageData(0, 0, W_TN, H_TN).data;
+    const N = W_TN * H_TN;
+    maskArr = new Float32Array(N);
+    let h = new Float32Array(N);
+    let tmpH = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const m = raw[i * 4 + 3] / 255;
+      maskArr[i] = m;
+      h[i] = m;
+    }
+
+    // 3-pass separable box blur (radius 2) to sculpt smooth 3D chiseled stroke bevels
+    for (let pass = 0; pass < 3; pass++) {
+      for (let y = 0; y < H_TN; y++) {
+        const row = y * W_TN;
+        for (let x = 0; x < W_TN; x++) {
+          let sum = 0, cnt = 0;
+          for (let dx = -2; dx <= 2; dx++) {
+            const xx = x + dx;
+            if (xx >= 0 && xx < W_TN) { sum += h[row + xx]; cnt++; }
+          }
+          tmpH[row + x] = sum / cnt;
+        }
+      }
+      for (let y = 0; y < H_TN; y++) {
+        for (let x = 0; x < W_TN; x++) {
+          let sum = 0, cnt = 0;
+          for (let dy = -2; dy <= 2; dy++) {
+            const yy = y + dy;
+            if (yy >= 0 && yy < H_TN) { sum += tmpH[yy * W_TN + x]; cnt++; }
+          }
+          h[y * W_TN + x] = (sum / cnt) * maskArr[y * W_TN + x];
+        }
+      }
+    }
+
+    nxArr = new Float32Array(N);
+    nyArr = new Float32Array(N);
+    nzArr = new Float32Array(N);
+    const act = [];
+    const strength = 5.4;
+    for (let y = 1; y < H_TN - 1; y++) {
+      for (let x = 1; x < W_TN - 1; x++) {
+        const idx = y * W_TN + x;
+        if (maskArr[idx] < 0.04) continue;
+        const gx = (h[idx + 1] - h[idx - 1]) * 0.5;
+        const gy = (h[idx + W_TN] - h[idx - W_TN]) * 0.5;
+        let nx = -gx * strength;
+        let ny =  gy * strength; // OpenGL +Y Up
+        let nz = 1.0;
+        const inv = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz);
+        nxArr[idx] = nx * inv;
+        nyArr[idx] = ny * inv;
+        nzArr[idx] = nz * inv;
+        act.push(idx);
+      }
+    }
+    activeIdx = new Int32Array(act);
+    outImg = outCtx.createImageData(W_TN, H_TN);
+    built = true;
+    return true;
+  }
+
+  function render(sweep) {
+    if (!build()) return null;
+    const d = outImg.data;
+    const uL = mix(0.06, 0.94, sweep);
+    const vL = 0.44;
+    const lz = 0.28;
+    for (let k = 0; k < activeIdx.length; k++) {
+      const idx = activeIdx[k];
+      const px = idx % W_TN, py = (idx / W_TN) | 0;
+      const u = px / W_TN, v = py / H_TN;
+      const nx = nxArr[idx], ny = nyArr[idx], nz = nzArr[idx];
+
+      // 1) Classic Tangent-Space Normal Map RGB (lavender-blue face + cyan/magenta-pink bevels)
+      const nr = (nx * 0.5 + 0.5) * 255;
+      const ng = (ny * 0.5 + 0.5) * 255;
+      const nb = (nz * 0.5 + 0.5) * 255;
+
+      // 2) Real-time 3D Lit Embossed Type from the same normal vectors
+      const dx = (uL - u) * (W_TN / H_TN) * 0.55;
+      const dy = -(vL - v) * 0.55;
+      const invLen = 1 / Math.sqrt(dx * dx + dy * dy + lz * lz);
+      const lx = dx * invLen, ly = dy * invLen, lzn = lz * invLen;
+      const ndotl = Math.max(0, nx * lx + ny * ly + nz * lzn);
+      const att = 1 / (1 + 1.2 * (dx * dx + dy * dy));
+      const hx = lx, hy = ly, hz = lzn + 1;
+      const hLen = Math.sqrt(hx * hx + hy * hy + hz * hz) || 1;
+      const spec = Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / hLen), 16) * 0.65 * att;
+
+      const litR = Math.min(255, 224 * (0.34 + 0.95 * ndotl * att) + 255 * spec);
+      const litG = Math.min(255, 242 * (0.40 + 0.95 * ndotl * att) + 255 * spec);
+      const litB = Math.min(255, 255 * (0.54 + 0.90 * ndotl * att) + 255 * spec);
+
+      // Left of sweeping light: transitions smoothly from raw Normal Map -> 3D relit embossed text
+      // Keep a rich 0.35 normal-map tint even after sweep OR full lit transition so both states read unmistakably!
+      const litMix = clamp((uL - u + 0.08) / 0.18) * S(sweep, 0.08, 0.25);
+      const p4 = idx * 4;
+      d[p4]     = Math.min(255, Math.max(0, mix(nr, litR, litMix)));
+      d[p4 + 1] = Math.min(255, Math.max(0, mix(ng, litG, litMix)));
+      d[p4 + 2] = Math.min(255, Math.max(0, mix(nb, litB, litMix)));
+      d[p4 + 3] = Math.round(maskArr[idx] * 255);
+    }
+    outCtx.putImageData(outImg, 0, 0);
+    return outCv;
+  }
+
+  return { render, W: W_TN, H: H_TN };
+})();
+
+// Pure cubic Bezier evaluator for graceful asymmetric Disney flight arcs
+function bezierPt(p0, c1, c2, p3, u) {
+  const m = 1 - u, m2 = m * m, u2 = u * u;
+  return [
+    m2 * m * p0[0] + 3 * m2 * u * c1[0] + 3 * m * u2 * c2[0] + u2 * u * p3[0],
+    m2 * m * p0[1] + 3 * m2 * u * c1[1] + 3 * m * u2 * c2[1] + u2 * u * p3[1]
+  ];
+}
+
+
+const ROW_X = [86, 290, 494, 698];
+
+// Beat 2B (9.50 - 14.40): Large 2x2 gacha candidate grid
+const B2_POS   = [[264, 186], [504, 186], [264, 404], [504, 404]];
+const B2_SZ    = 192;
+const B2_KEYS  = ['dirtCand1', 'dirtCand2', 'dirt', 'dirtCand3'];
+const B2_NOTES = ['块状生硬', '杂乱过亮', '自然耐看', '斜纹重复'];
+// Varied organic launch + arrival timings for the 4 Bezier sparks (Beat 2A orb -> 2x2 grid)
+const B2_SPARK_T0  = [9.22, 9.31, 9.26, 9.36];
+const B2_SPARK_DUR = [0.54, 0.62, 0.48, 0.58];
+const B2_ENTER     = [9.72, 9.89, 9.70, 9.90]; // each dotWave ignites right as its spark lands
+const B2_SWEEP     = [10.30, 10.50, 10.38, 10.58];
+const B2_SEEDS = [2011, 2089, 2153, 2237];
+const B2_WIN   = 2;
+
+// Beat 4B (20.10 - 24.40): Solid left master + 3 right native dotWave async variants
+const B4_VAR_X     = [320, 518, 716];
+const B4_VAR_KEYS  = ['grass', 'stone', 'sand'];
+const B4_VAR_NAMES = ['草地', '石板路', '沙滩'];
+// Varied organic launch + arrival timings for the 3 Bezier sparks (DIRECTLY from Beat 3 collapsing orb 480,517!)
+const B4_SPARK_T0  = [19.64, 19.73, 19.68];
+const B4_SPARK_DUR = [0.52, 0.60, 0.64];
+const B4_ENTER     = [20.12, 20.29, 20.28]; // each dotWave ignites right as its spark lands
+const B4_SWEEP     = [21.05, 21.85, 21.45]; // async finish order: grass -> sand -> stone
+const B4_SEEDS     = [3173, 3251, 3329];
+
+function drawContent(t) {
+  // ---------------- 2. Morphing prompt input composer (Beat 2A text-only + Beat 3 ref-locked) ----------------
+  element('composer', () => {
+    // Beat 2A (6.35 - 9.75): Text-only prompt (showRef: false) right after "抽卡筛选" hero title
+    if (t >= 6.35 && t < 9.75) {
+      const lt = (t - 6.35) * 1.18;
+      const a = ep(t - 6.35, 0.05, 0.22) * (1 - S(t, 9.48, 9.72));
+      if (a > 0.005) {
+        alpha(a, () => {
+          promptInput(480, 548, lt, {
+            width: 760,
+            prompt: '40×40 俯视像素土地，无缝平铺。',
+            model: 'Nano Banana 3',
+            showRef: false,
+            loop: 5.2,
+            seed: 3
+          });
+        });
+      }
+    }
+
+    // Beat 3B (15.95 - 20.05): Master-anchored prompt (showRef: true), right after "一母裂变" title card!
+    if (t >= 15.95 && t < 20.05) {
+      const lt = (t - 15.95) * 1.02;
+      const a = ep(t - 15.95, 0.05, 0.24) * (1 - S(t, 19.72, 20.02));
+      if (a > 0.005) {
+        alpha(a, () => {
+          promptInput(480, 548, lt, {
+            width: 760,
+            prompt: '按母版生成草地、石板与沙滩。',
+            model: 'Nano Banana 3',
+            refLabel: '母版_土地.png',
+            refImage: IMG_MAP.dirt,
+            showRef: true,
+            loop: 5.2,
+            seed: 7
+          });
+        });
+      }
+    }
+  });
+
+  // ---------------- 3. Continuous Hero Tile Stage (drawn BEFORE dot_loader so native dotWave sweeps cleanly on top) ----------------
+  element('tile_stage', () => {
+    const clipRounded = (x, y, w, h, r, fn) => clip(x, y, w, h, fn, r);
+    const clipCircle = (cx, cy, r, fn) => clip(cx - r, cy - r, r * 2, r * 2, fn, r);
+    const tileRadius = (size) => size <= 48 ? Math.max(6, size * 0.20) : Math.min(24, Math.max(16, size * 0.095));
+
+    const drawTileImg = (im, x, y, size, _borderCol, _bw, customR) => {
+      const r = customR !== undefined ? customR : tileRadius(size);
+      clipRounded(x, y, size, size, r, () => {
+        if (im && (im.width > 0 || (im.complete && im.naturalWidth > 0))) {
+          image(im, x, y, size, size, false);
+        } else {
+          rect(x, y, size, size, TOKENS.colors.cobaltStrong || blue);
+        }
+      });
+    };
+    const drawTile = (key, x, y, size, borderCol, bw, customR) => drawTileImg(IMG_MAP[key], x, y, size, borderCol, bw, customR);
+
+    const drawTiledPatch = (im, x, y, size, _borderCol, _bw, customR = 24) => {
+      const cell = size / 3;
+      clipRounded(x, y, size, size, customR, () => {
+        if (im && (im.width > 0 || (im.complete && im.naturalWidth > 0))) {
+          for (let r = 0; r < 3; r++) {
+            for (let col = 0; col < 3; col++) {
+              image(im, x + col * cell, y + r * cell, cell, cell, false);
+            }
+          }
+        } else {
+          rect(x, y, size, size, TOKENS.colors.cobaltStrong || blue);
+        }
+      });
+    };
+
+    const rowKeys = ['dirt', 'grass', 'stone', 'sand'];
+    const rowNames = ['土地', '草地', '石板路', '沙滩'];
+
+    // === Beat 1 (0.00 - 4.60): Cover Result Showcase — Large Organic Jittered 2x2 Rounded Square Texture Swatches ===
+    if (t >= 0.04 && t < 4.58) {
+      // 4 generous 188x188 rounded square tiles in a naturally jittered 2x2 cluster with organic multi-harmonic drift
+      const cards = [
+        { key: 'dirt',  name: '土地',   x: 578, y: 282, ang: -5.5, sc0: 1.01, ph: 0.4, tIn: 0.08, tOut: 4.18 },
+        { key: 'grass', name: '草地',   x: 792, y: 302, ang:  4.5, sc0: 0.98, ph: 2.1, tIn: 0.16, tOut: 4.10 },
+        { key: 'stone', name: '石板路', x: 596, y: 498, ang:  3.6, sc0: 0.99, ph: 3.9, tIn: 0.24, tOut: 4.02 },
+        { key: 'sand',  name: '沙滩',   x: 804, y: 512, ang: -4.8, sc0: 1.02, ph: 5.3, tIn: 0.32, tOut: 3.94 }
+      ];
+      const sz = 188, rCard = 22, cell = sz * 0.5;
+      for (let i = 0; i < 4; i++) {
+        const C = cards[i];
+        const lt = t - C.tIn;
+        if (lt < 0) continue;
+        const pIn = limitedSpring(lt);
+        const pOut = S(t, C.tOut, C.tOut + 0.30);
+        const a = ep(lt, 0, 0.20) * (1 - pOut);
+        if (a <= 0.01) continue;
+        // Organic non-periodic noise-like drift in x, y, and angle
+        const driftX = Math.sin(t * 1.45 + C.ph) * 3.8 + Math.cos(t * 2.35 + C.ph * 1.7) * 1.8;
+        const driftY = Math.cos(t * 1.62 + C.ph * 1.3) * 4.4 + Math.sin(t * 2.71 + C.ph * 0.8) * 1.9;
+        const driftA = Math.sin(t * 1.31 + C.ph * 2.1) * 1.1;
+        const outDirX = (i % 2 === 0 ? -1 : 1) * 26;
+        const outDirY = (i < 2 ? -1 : 1) * 22;
+        const cx = mix(C.x + 28, C.x, clamp(pIn)) + driftX + mix(0, outDirX, pOut);
+        const cy = mix(C.y + 34, C.y, clamp(pIn)) + driftY + mix(0, outDirY, pOut);
+        const ang = mix(C.ang * 1.7, C.ang, clamp(pIn)) + driftA + mix(0, C.ang * 0.6, pOut);
+        const sc = C.sc0 * mix(0.84, 1.0, clamp(pIn, 0, 1.06)) * mix(1.0, 0.90, pOut);
+        const im = IMG_MAP[C.key];
+        alpha(a, () => {
+          withPose({ x: cx, y: cy, angle: ang, scale: sc }, () => {
+            const x0 = -sz * 0.5, y0 = -sz * 0.5;
+            // Soft rounded drop shadow for layered tactile depth (zero hard border)
+            alpha(0.36, () => {
+              clipRounded(x0 - 5, y0 + 10, sz, sz, rCard, () => {
+                rect(x0 - 5, y0 + 10, sz, sz, TOKENS.colors.ink || blue);
+              });
+            });
+            // Borderless 1:1 square rounded texture swatch with seamless 2x2 pixel ground + compact label bar
+            clipRounded(x0, y0, sz, sz, rCard, () => {
+              if (im && (im.width > 0 || (im.complete && im.naturalWidth > 0))) {
+                for (let r = 0; r < 2; r++) {
+                  for (let col = 0; col < 2; col++) {
+                    image(im, x0 + col * cell, y0 + r * cell, cell, cell, false);
+                  }
+                }
+              } else {
+                rect(x0, y0, sz, sz, TOKENS.colors.cobaltStrong || blue);
+              }
+              alpha(0.72, () => rect(x0, y0 + sz - 38, sz, 38, TOKENS.colors.ink || blue));
+              text(C.name, 0, y0 + sz - 11, 22, paper, 700, 'center');
+            });
+          });
+        });
+      }
+    }
+
+    // === Beat 2B (10.12 - 14.42): 2x2 Gacha Reveal -> Unhurried Curation with Reasons -> Center Winner ===
+    if (t >= 10.12 && t < 14.45) {
+      const rejectFade = 1 - S(t, 12.88, 13.30);
+      const centerWin = S(t, 12.95, 13.62);
+      const flyToChip = 0;
+      const chipEnd = 1 - S(t, 14.12, 14.42);
+
+      if (rejectFade > 0.005) {
+        const rejTimes = [11.15, 11.65, 0, 12.15];
+        for (let i = 0; i < 4; i++) {
+          if (i === B2_WIN) continue;
+          const sw = S(t, B2_SWEEP[i], B2_SWEEP[i] + 0.65);
+          if (sw <= 0.005) continue;
+          const rejP = S(t, rejTimes[i], rejTimes[i] + 0.30);
+          const noteP = S(t, rejTimes[i] + 0.08, rejTimes[i] + 0.36); // follow-through stagger
+          const x = B2_POS[i][0];
+          const y = B2_POS[i][1] + mix(0, 10, rejP);
+          const sz = B2_SZ;
+          const revA = ep(sw, 0.0, 0.35);
+          const a = revA * mix(1, 0.20, rejP) * rejectFade;
+          alpha(a, () => {
+            drawTile(B2_KEYS[i], x, y, sz, rejP > 0.4 ? dim : paper);
+          });
+          if (rejP > 0.05) {
+            alpha(rejP * 0.62 * rejectFade, () => {
+              const pad = 64;
+              line(x + pad, y + pad, x + sz - pad, y + sz - pad, dim, 3);
+              line(x + sz - pad, y + pad, x + pad, y + sz - pad, dim, 3);
+            });
+          }
+          // Rejected reason: clearly subordinate (20px muted dim + slight outward drift)
+          if (noteP > 0.05) {
+            alpha(noteP * 0.62 * rejectFade, () => {
+              const dir = i % 2 === 0 ? -1 : 1;
+              const noteX = (i % 2 === 0 ? x - 18 : x + sz + 18) + dir * mix(-8, 0, noteP);
+              const align = i % 2 === 0 ? 'right' : 'left';
+              text(B2_NOTES[i], noteX, y + sz * 0.5 + 7, 20, dim, 500, align);
+            });
+          }
+        }
+      }
+
+      // Curation viewfinder reticle sweeping across 2x2 grid: (0 -> 1 -> 3 -> locks on 2 with pulse)
+      if (t >= 10.85 && t < 13.05) {
+        const scanIn = S(t, 10.85, 11.05);
+        const scanOut = 1 - S(t, 12.82, 13.05);
+        const s1 = S(t, 11.22, 11.55);
+        const s2 = S(t, 11.72, 12.05);
+        const s3 = S(t, 12.22, 12.52);
+        let fx = B2_POS[0][0], fy = B2_POS[0][1];
+        if (s3 > 0) {
+          fx = mix(B2_POS[3][0], B2_POS[B2_WIN][0], s3);
+          fy = mix(B2_POS[3][1], B2_POS[B2_WIN][1], s3);
+        } else if (s2 > 0) {
+          fx = mix(B2_POS[1][0], B2_POS[3][0], s2);
+          fy = mix(B2_POS[1][1], B2_POS[3][1], s2);
+        } else {
+          fx = mix(B2_POS[0][0], B2_POS[1][0], s1);
+          fy = mix(B2_POS[0][1], B2_POS[1][1], s1);
+        }
+        // Subtle anticipation + lock-in clamp pulse when landing on winner
+        const lockClamp = t >= 12.48 ? limitedSpring(t - 12.48) : 0;
+        const pad = 10 - 4 * clamp(lockClamp), sz = B2_SZ + pad * 2;
+        const bx = fx - pad, by = fy - pad, corner = 30;
+        alpha(scanIn * scanOut, () => {
+          const col = t >= 12.48 ? aqua : paper;
+          line(bx, by, bx + corner, by, col, 4); line(bx, by, bx, by + corner, col, 4);
+          line(bx + sz - corner, by, bx + sz, by, col, 4); line(bx + sz, by, bx + sz, by + corner, col, 4);
+          line(bx, by + sz, bx + corner, by + sz, col, 4); line(bx, by + sz - corner, bx, by + sz, col, 4);
+          line(bx + sz - corner, by + sz, bx + sz, by + sz, col, 4); line(bx + sz, by + sz - corner, bx + sz, by + sz, col, 4);
+        });
+      }
+
+      // Winner candidate -> Disney spring growth into dominant dead-center 356x356 hero + big 2-stroke animated Checkmark (✓)
+      const winSw = S(t, B2_SWEEP[B2_WIN], B2_SWEEP[B2_WIN] + 0.65);
+      if (winSw > 0.005 && chipEnd > 0.01) {
+        const lockSp = t >= 12.46 ? limitedSpring(t - 12.46) : 0;
+        // Spring-driven growth to center (overshoots slightly then locks cleanly for strong visual gravity)
+        const growSp = t >= 12.88 ? limitedSpring(t - 12.88) : 0;
+        const growU = clamp(growSp, 0, 1.08);
+        const arcCenterX = 36 * Math.sin(clamp(growSp) * Math.PI);
+        const targetSz = 356;
+        const sz = mix(B2_SZ + 14 * lockSp, targetSz, growU);
+        const targetX = 480 - sz * 0.5;
+        const targetY = 370 - sz * 0.5;
+        const x = mix(B2_POS[B2_WIN][0] - 7 * lockSp, targetX, clamp(growSp)) + arcCenterX;
+        const y = mix(B2_POS[B2_WIN][1] - 7 * lockSp, targetY, clamp(growSp));
+        const bw = lockSp > 0.2 ? 4.5 : 2.5;
+        const winRev = ep(winSw, 0.0, 0.35);
+        const cx = x + sz * 0.5, cy = y + sz * 0.5;
+
+        const tileOut = S(t, 14.08, 14.40);
+        const tileOutDx = mix(0, -18, tileOut);
+        const tileOutDy = mix(0, 12, tileOut);
+        alpha(winRev * (1 - tileOut), () => {
+          // 1) Hero winning tile exits LAST (gliding gently down-left)
+          drawTile('dirt', x + tileOutDx, y + tileOutDy, sz, lockSp > 0.2 ? aqua : paper, bw);
+        });
+
+        alpha(winRev, () => {
+          // 2) Outer heroic lock-in corner brackets peel out BEFORE the tile (13.94..14.20)
+          const brkOut = S(t, 13.94, 14.20);
+          const brkA = ep(t, 13.06, 13.34) * (1 - brkOut);
+          if (brkA > 0.01) {
+            const bSp = limitedSpring(t - 13.06);
+            const pad = mix(34, 14, clamp(bSp)) + mix(0, 18, brkOut);
+            const bx = x - pad, by = y - pad, bsz = sz + pad * 2, cn = 34;
+            alpha(brkA * 0.92, () => {
+              line(bx, by, bx + cn, by, paper, 4); line(bx, by, bx, by + cn, paper, 4);
+              line(bx + bsz - cn, by, bx + bsz, by, paper, 4); line(bx + bsz, by, bx + bsz, by + cn, paper, 4);
+              line(bx, by + bsz, bx + cn, by + bsz, paper, 4); line(bx, by + bsz - cn, bx, by + bsz, paper, 4);
+              line(bx + bsz - cn, by + bsz, bx + bsz, by + bsz, paper, 4); line(bx + bsz, by + bsz - cn, bx + bsz, by + bsz, paper, 4);
+            });
+          }
+
+          // 3) Pure clean muted-green Checkmark (✓) exits FIRST (13.84..14.08)
+          const chkOut = S(t, 13.84, 14.08);
+          if (t >= 13.22 && chkOut < 0.995) {
+            const checkGreen = 'rgb(108, 206, 156)';
+            const dxOut = mix(0, 18, chkOut);
+            const p0x = 712 + dxOut, p0y = 374;
+            const p1x = 756 + dxOut, p1y = 418;
+            const p2x = 846 + dxOut, p2y = 312;
+
+            const s1 = ease(clamp((t - 13.24) / 0.18));
+            const s2 = out(clamp((t - 13.40) / 0.28));
+
+            alpha(1 - chkOut, () => {
+              if (s1 > 0.01) {
+                const x1 = mix(p0x, p1x, s1), y1 = mix(p0y, p1y, s1);
+                line(p0x, p0y, x1, y1, checkGreen, 14);
+                circ(p0x, p0y, 7, checkGreen);
+                circ(x1, y1, 7, checkGreen);
+              }
+              if (s2 > 0.01) {
+                const x2 = mix(p1x, p2x, s2), y2 = mix(p1y, p2y, s2);
+                line(p1x, p1y, x2, y2, checkGreen, 14);
+                circ(p1x, p1y, 7, checkGreen);
+                circ(x2, y2, 7, checkGreen);
+              }
+            });
+          }
+
+          // HERO WINNER CALLOUT before centering (12.48..13.06)
+          const winLblA = ep(t, 12.48, 12.74) * (1 - S(t, 12.92, 13.14));
+          if (winLblA > 0.01) {
+            const spPop = limitedSpring(t - 12.48);
+            const lx = x - 22 - mix(18, 0, spPop);
+            const ly = y + sz * 0.5 - 6;
+            const ulW = mix(0, 146, clamp(spPop));
+            alpha(winLblA, () => {
+              text('自然耐看', lx, ly + 10, 36, aqua, 700, 'right');
+              line(lx - ulW, ly + 26, lx, ly + 26, paper, 3.5);
+            });
+          }
+
+          // Hero "定稿" typographic emphasis right beneath centered winner (exits asynchronously before tile)
+          const callOut = S(t, 13.92, 14.18);
+          const heroCalloutA = ep(t, 13.28, 13.52) * (1 - callOut);
+          if (heroCalloutA > 0.01) {
+            const hSp = limitedSpring(t - 13.28);
+            const scPop = mix(0.84, 1.0, clamp(hSp, 0, 1.08));
+            const ly = 370 + targetSz * 0.5 + 58 + mix(14, 0, clamp(hSp)) + mix(0, 10, callOut);
+            alpha(heroCalloutA, () => {
+              text('母版', 420, ly - 4, 28, paper, 700, 'right');
+              withPose({ x: 504, y: ly - 16, scale: scPop }, () => {
+                text('定稿', 0, 18, 56, aqua, 700, 'center');
+              });
+            });
+          }
+        });
+      }
+    }
+
+    // === Beat 3B Chip Fly-In (15.98 - 17.15): Master Dirt arcs gracefully into promptInput ref chip (133, 391, 36) ===
+    if (t >= 15.96 && t < 17.20) {
+      const flyIn = S(t, 16.02, 17.00);
+      const aIn = ep(t, 15.96, 16.22) * (1 - S(t, 16.96, 17.18));
+      if (aIn > 0.01) {
+        const arcY = -44 * Math.sin(flyIn * Math.PI);
+        const fx = mix(360, 133, flyIn);
+        const fy = mix(240, 391, flyIn) + arcY;
+        const fsz = mix(240, 36, flyIn);
+        alpha(aIn, () => drawTile('dirt', fx, fy, fsz, aqua, 3));
+      }
+    }
+
+    // === Beat 3B -> Beat 4 Continuous Handoff + Asynchronous Staggered Exit ===
+    if (t >= 18.88 && t < 24.55) {
+      const liftOut = S(t, 18.92, 20.12);
+      const mA = ep(t, 18.88, 19.12);
+      const mOut = S(t, 23.74, 24.06);
+      if (mA * (1 - mOut) > 0.01) {
+        const arcLiftY = -28 * Math.sin(liftOut * Math.PI);
+        const mx = mix(133, 68, liftOut) - mix(0, 20, mOut);
+        const my = mix(391, 258, liftOut) + arcLiftY;
+        const msz = mix(36, 216, liftOut);
+        const mlLag = mix(12, 0, ep(t, 20.08, 20.44));
+        alpha(mA * (1 - mOut), () => {
+          drawTile('dirt', mx, my, msz, aqua, mix(2.0, 3.5, liftOut));
+        });
+        const mlOut = S(t, 23.62, 23.86);
+        const mlA = S(t, 20.08, 20.44) * (1 - mlOut);
+        if (mlA > 0.01) alpha(mlA, () => text('母版', mx + msz * 0.5, my + msz + 36 + mlLag + mix(0, 8, mlOut), 26, aqua, 700, 'center'));
+      }
+
+      // 3 variants exit asynchronously: grass (23.82) -> sand (23.92) -> stone (24.06, last as bridge to Beat 5)
+      const vOutT = [23.82, 24.06, 23.92];
+      for (let i = 0; i < 3; i++) {
+        const sw = S(t, B4_SWEEP[i], B4_SWEEP[i] + 0.85);
+        if (sw <= 0.005) continue;
+        const vOut = S(t, vOutT[i], vOutT[i] + 0.30);
+        if (vOut >= 0.995) continue;
+        const x = B4_VAR_X[i], y = 276 + mix(0, 14, vOut), sz = 180;
+        const borderCol = i === 1 && t > 23.4 ? aqua : paper;
+        const varRev = ep(sw, 0.0, 0.35);
+        alpha(varRev * (1 - vOut), () => {
+          drawTile(B4_VAR_KEYS[i], x, y, sz, borderCol);
+        });
+        const lblOut = S(t, vOutT[i] - 0.14, vOutT[i] + 0.08);
+        const lblA = S(t, B4_SWEEP[i] + 0.48, B4_SWEEP[i] + 0.85) * (1 - lblOut);
+        if (lblA > 0.01) {
+          alpha(lblA, () => text(B4_VAR_NAMES[i], x + sz * 0.5, 276 + sz + 36 + mix(0, 8, lblOut), 26, paper, 700, 'center'));
+        }
+      }
+    }
+
+    // === Beat 5B -> Beat 6 Physical Handoff (26.05 - 35.00): Normal Relighting -> Pull-Back to Center Cell -> 3x3 Unfold -> Pure Hard-Cut Showcase ===
+    if (t >= 26.00 && t < 30.28) {
+      const toB5 = ep(t, 26.05, 26.55);
+      // Left normal map & lighting UI exit smoothly at 29.40..29.82 as light turns off
+      const leftOut = 1 - S(t, 29.40, 29.82);
+      const lightOff = 1 - S(t, 29.38, 29.78);
+      const lt5 = t - 26.05;
+      const ang = -0.9 + Math.max(0, lt5) * 1.65;
+      const uL = 0.5 + Math.cos(ang) * 0.42;
+      const vL = 0.5 + Math.sin(ang) * 0.42;
+      const relightAmt = S(t, 26.25, 26.75) * lightOff;
+
+      // Left stoneNormal exits smoothly to the left
+      const nIn = ep(t, 26.12, 26.62);
+      if (nIn * leftOut > 0.01) {
+        const nxOff = mix(0, -24, 1 - leftOut);
+        alpha(nIn * leftOut, () => {
+          drawTile('stoneNormal', 142 + nxOff, 232 + mix(24, 0, nIn), 296, aqua);
+        });
+      }
+
+      // Beat 5 labels & point-light orb fade out cleanly before pull-back completes
+      const b5Ui = S(t, 26.40, 26.80) * leftOut;
+      if (b5Ui > 0.01) {
+        alpha(b5Ui, () => {
+          text('法线', 290, 566, 28, aqua, 700, 'center');
+          text('实时打光', 670, 566, 28, paper, 700, 'center');
+          const lx = 522 + uL * 296;
+          const ly = 232 + vL * 296;
+          alpha(0.10 * lightOff, () => circ(lx, ly, 30, paper));
+          alpha(0.20 * lightOff, () => circ(lx, ly, 15, aqua));
+          alpha(0.80 * lightOff, () => circ(lx, ly, 5, paper));
+        });
+      }
+
+      // Right stone tile pulls back along a graceful Disney arc into the exact 120x120 center cell (420, 316) of Beat 6's 3x3 grid!
+      const pull = S(t, 29.52, 30.22);
+      const arcY = -18 * Math.sin(pull * Math.PI);
+      const sx = mix(522, 420, pull);
+      const sy = mix(232 + mix(24, 0, toB5), 316, pull) + arcY;
+      const ssz = mix(296, 120, pull);
+      if (toB5 > 0.01) {
+        const litCv = relightAmt > 0.01 ? RELIGHT.render(uL, vL, relightAmt) : null;
+        alpha(toB5, () => {
+          if (litCv) {
+            drawTileImg(litCv, sx, sy, ssz, paper);
+          } else {
+            drawTile('stone', sx, sy, ssz, paper);
+          }
+        });
+      }
+    }
+
+    // === Beat 6 (30.22 - 35.60): Center Stone Cell Unfolds into Borderless Rounded 3x3 -> Hard Cuts -> Magnifying Glass Seam Inspection ===
+    if (t >= 30.22) {
+      const patchSz = 360;
+      const cell = 120;
+      const px = 480 - patchSz * 0.5; // 300
+      const py = 196;
+
+      if (t < 30.96) {
+        // Unfold animation: Wave 1 = 4 cardinal neighbors (30.26..30.66), Wave 2 = 4 diagonal corners (30.36..30.78)
+        const imStone = IMG_MAP.stone;
+        const cX = px + cell, cY = py + cell; // center cell (420, 316)
+
+        const layers = [
+          { col: 0, row: 0, t0: 30.36 },
+          { col: 2, row: 0, t0: 30.36 },
+          { col: 0, row: 2, t0: 30.36 },
+          { col: 2, row: 2, t0: 30.36 },
+          { col: 1, row: 0, t0: 30.26 },
+          { col: 1, row: 2, t0: 30.26 },
+          { col: 0, row: 1, t0: 30.26 },
+          { col: 2, row: 1, t0: 30.26 }
+        ];
+        clipRounded(px, py, patchSz, patchSz, 24, () => {
+          for (let i = 0; i < layers.length; i++) {
+            const L = layers[i];
+            const lt = t - L.t0;
+            if (lt < 0) continue;
+            const sp = clamp(limitedSpring(lt), 0, 1.02);
+            const a = ep(lt, 0, 0.14);
+            const tx = px + L.col * cell;
+            const ty = py + L.row * cell;
+            const dx = mix(cX, tx, sp);
+            const dy = mix(cY, ty, sp);
+            alpha(a, () => {
+              if (imStone && (imStone.width > 0 || (imStone.complete && imStone.naturalWidth > 0))) {
+                image(imStone, dx, dy, cell, cell, false);
+              } else {
+                rect(dx, dy, cell, cell, TOKENS.colors.cobaltStrong || blue);
+              }
+            });
+          }
+          // Center stone cell anchored on top; its rounded corners smoothly dissolve to 0 as neighbors lock seamlessly
+          const centerR = mix(tileRadius(cell), 0, S(t, 30.26, 30.52));
+          drawTileImg(imStone, cX, cY, cell, null, 0, centerR);
+        });
+
+        const lblA = ep(t, 30.55, 30.85);
+        if (lblA > 0.01) {
+          alpha(lblA, () => text('石板路', 480, py + patchSz + 38, 28, paper, 700, 'center'));
+        }
+      } else if (t < 33.76) {
+        // Pure zero-animation hard cuts across all 4 biomes (0.70s each: stone -> dirt -> grass -> sand)
+        const keys6 = ['stone', 'dirt', 'grass', 'sand'];
+        const labels6 = ['石板路', '土地', '草地', '沙滩'];
+        const idx = Math.min(3, Math.floor((t - 30.96) / 0.70));
+        drawTiledPatch(IMG_MAP[keys6[idx]], px, py, patchSz);
+        text(labels6[idx], 480, py + patchSz + 38, 28, paper, 700, 'center');
+      } else {
+        // Seamless Seam Close-Up via Tactile Magnifying Glass (放大镜检视接缝, 33.76..35.60s)
+        const imZ = IMG_MAP.sand;
+        // Keep the borderless rounded 3x3 seamless ground visible beneath the loupe
+        drawTiledPatch(imZ, px, py, patchSz);
+
+        const ltL = t - 33.76;
+        const enterSp = limitedSpring(ltL);
+        const loupeA = ep(ltL, 0.0, 0.22);
+        const scanU = S(ltL, 0.44, 1.62); // smooth optical glide along the horizontal tile seam y = 316 (from junction x=420 -> x=540)
+        const lx = mix(420 + 48, 420, clamp(enterSp)) + mix(0, 120, scanU);
+        const ly = mix(316 + 44, 316, clamp(enterSp));
+        const lensR = 104 * mix(0.76, 1.0, clamp(enterSp, 0, 1.06));
+        const zoom = 2.65;
+        const zCell = cell * zoom;
+
+        if (loupeA > 0.01 && lensR > 10) {
+          const hx0 = lx + (lensR + 5) * 0.7071;
+          const hy0 = ly + (lensR + 5) * 0.7071;
+          const hx1 = hx0 + 78 * 0.7071;
+          const hy1 = hy0 + 78 * 0.7071;
+
+          alpha(loupeA, () => {
+            // 1) Soft floating drop shadow beneath lens & handle
+            alpha(0.36, () => {
+              circ(lx + 6, ly + 10, lensR + 7, TOKENS.colors.ink || blue);
+              line(hx0 + 6, hy0 + 10, hx1 + 6, hy1 + 10, TOKENS.colors.ink || blue, 18);
+              circ(hx1 + 6, hy1 + 10, 9, TOKENS.colors.ink || blue);
+            });
+
+            // 2) Magnifying glass handle (sleek angled vector stem with rounded cap)
+            line(hx0, hy0, hx1, hy1, TOKENS.colors.ink || blue, 18);
+            circ(hx1, hy1, 9, TOKENS.colors.ink || blue);
+            line(hx0 + 4, hy0 + 4, hx1 - 2, hy1 - 2, TOKENS.colors.cobaltStrong || blue, 11);
+            circ(hx1 - 2, hy1 - 2, 5.5, TOKENS.colors.cobaltStrong || blue);
+            line(hx0 + 6, hy0 + 6, hx1 - 6, hy1 - 6, aqua, 3);
+
+            // 3) Optically accurate 2.65x pixel-sharp magnified seamless texture inside circular lens
+            clipCircle(lx, ly, lensR, () => {
+              rect(lx - lensR, ly - lensR, lensR * 2, lensR * 2, TOKENS.colors.ink || blue);
+              if (imZ && (imZ.width > 0 || (imZ.complete && imZ.naturalWidth > 0))) {
+                // World point (lx, ly) stays anchored at screen (lx, ly); tile (col, row) maps to exact magnified coords
+                for (let row = -1; row <= 4; row++) {
+                  for (let col = -1; col <= 4; col++) {
+                    const wx = px + col * cell;
+                    const wy = py + row * cell;
+                    const sx = lx + (wx - lx) * zoom;
+                    const sy = ly + (wy - ly) * zoom;
+                    if (sx + zCell < lx - lensR || sx > lx + lensR || sy + zCell < ly - lensR || sy > ly + lensR) continue;
+                    image(imZ, sx, sy, zCell, zCell, false);
+                  }
+                }
+              }
+
+              // Subtle optical seam-guide hairline right on the true tile boundary (y=316, x=420/540), fading out to show zero seam
+              const guideA = S(ltL, 0.26, 0.50) * (1 - S(ltL, 1.15, 1.52));
+              if (guideA > 0.01) {
+                alpha(guideA * 0.58, () => {
+                  // Horizontal seam line at world y = 316 -> screen y = ly + (316 - ly) * zoom
+                  const seamY = ly + (316 - ly) * zoom;
+                  line(lx - lensR + 12, seamY, lx + lensR - 12, seamY, aqua, 1.5);
+                  // Vertical seam lines at world x = 420 and x = 540
+                  const seamX1 = lx + (420 - lx) * zoom;
+                  const seamX2 = lx + (540 - lx) * zoom;
+                  if (Math.abs(seamX1 - lx) < lensR) line(seamX1, ly - lensR + 12, seamX1, ly + lensR - 12, aqua, 1.5);
+                  if (Math.abs(seamX2 - lx) < lensR) line(seamX2, ly - lensR + 12, seamX2, ly + lensR - 12, aqua, 1.5);
+                });
+              }
+
+              // Subtle curved glass lens highlight in upper-left quadrant
+              alpha(0.14, () => {
+                circ(lx - lensR * 0.42, ly - lensR * 0.42, lensR * 0.52, paper);
+              });
+            });
+
+            // 4) Crisp lens bezel rim (clean dark outer housing + bright aqua inner edge)
+            circ(lx, ly, lensR + 4, TOKENS.colors.ink || blue, true, 9);
+            circ(lx, ly, lensR, aqua, true, 3.2);
+          });
+        }
+        text('接缝特写', 480, py + patchSz + 38, 28, aqua, 700, 'center');
+      }
+    }
+  });
+
+  // ---------------- 4. Disney Spark-Split Bezier Arcs -> Arrival Ripple -> Native 1:1 dotWave Loaders ----------------
+  element('dot_loader', () => {
+    const drawSparkFlight = (p0, c1, c2, p3, t0, dur) => {
+      const raw = (t - t0) / dur;
+      if (raw < 0 || raw > 1.65) return;
+      // In-flight tapered luminous comet tail (squash & stretch along velocity)
+      if (raw <= 1.08) {
+        const uHead = ease(clamp(raw));
+        const fadeTail = 1 - S(raw, 0.92, 1.08);
+        const velBoost = 0.4 + 0.9 * Math.sin(uHead * Math.PI); // stretches faster mid-arc
+        const segs = 7;
+        for (let s = segs; s >= 0; s--) {
+          const uSeg = ease(clamp(raw - s * 0.036 * velBoost));
+          const pt = bezierPt(p0, c1, c2, p3, uSeg);
+          const frac = 1 - s / (segs + 1);
+          const r = (s === 0 ? 6.5 : 2.0 + 3.8 * frac);
+          const aSeg = fadeTail * (s === 0 ? 0.96 : 0.44 * frac * frac);
+          if (aSeg > 0.01) {
+            alpha(aSeg, () => circ(pt[0], pt[1], r, s < 2 ? paper : aqua));
+          }
+        }
+        // Smooth compact multi-layer soft bloom on head spark (zero hard edge, zero ring)
+        const hp = bezierPt(p0, c1, c2, p3, uHead);
+        alpha(fadeTail * 0.045, () => circ(hp[0], hp[1], 24, aqua));
+        alpha(fadeTail * 0.085, () => circ(hp[0], hp[1], 17, aqua));
+        alpha(fadeTail * 0.16,  () => circ(hp[0], hp[1], 11, aqua));
+        alpha(fadeTail * 0.32,  () => circ(hp[0], hp[1], 7, paper));
+      }
+      // Smooth compact arrival bloom flare right as the spark ignites the card (no hard rings!)
+      if (raw >= 0.94 && raw <= 1.52) {
+        const rp = clamp((raw - 0.94) / 0.56);
+        const ra = (1 - rp) * (1 - rp);
+        if (ra > 0.01) {
+          const rMax = mix(14, 30, out(rp));
+          alpha(ra * 0.05, () => circ(p3[0], p3[1], rMax, aqua));
+          alpha(ra * 0.11, () => circ(p3[0], p3[1], rMax * 0.68, aqua));
+          alpha(ra * 0.24, () => circ(p3[0], p3[1], rMax * 0.40, aqua));
+          alpha(ra * 0.55, () => circ(p3[0], p3[1], mix(9, 2, rp), paper));
+        }
+      }
+    };
+
+    // === Beat 2A Orb -> Beat 2B 2x2 Gacha Spark Split (9.08 - 11.45) ===
+    if (t >= 9.08 && t < 11.45) {
+      // Anticipation pulse at the collapsing orb center (480, 517) right before splitting
+      if (t >= 9.08 && t < 9.48) {
+        const pAnt = S(t, 9.08, 9.26);
+        const pBurst = 1 - S(t, 9.24, 9.46);
+        const rCore = mix(13, 7, pAnt) + mix(0, 14, 1 - pBurst);
+        const oA = pAnt * pBurst;
+        alpha(oA * 0.06, () => circ(480, 517, rCore * 2.8, aqua));
+        alpha(oA * 0.14, () => circ(480, 517, rCore * 2.0, aqua));
+        alpha(oA * 0.30, () => circ(480, 517, rCore * 1.25, aqua));
+        alpha(oA * 0.85, () => circ(480, 517, rCore * 0.65, paper));
+      }
+
+      // 4 organic, varied asymmetric cubic Bezier curves from orb (480, 517) -> each 2x2 card center
+      const p0 = [480, 517];
+      const b2Curves = [
+        [[300, 548], [210, 360], [B2_POS[0][0] + 96, B2_POS[0][1] + 96]], // wide sweeping left-up S-arc
+        [[655, 488], [728, 312], [B2_POS[1][0] + 96, B2_POS[1][1] + 96]], // high graceful right arc
+        [[426, 592], [302, 566], [B2_POS[2][0] + 96, B2_POS[2][1] + 96]], // playful low-left scoop
+        [[562, 584], [696, 536], [B2_POS[3][0] + 96, B2_POS[3][1] + 96]]  // organic right-low flourish
+      ];
+      for (let i = 0; i < 4; i++) {
+        drawSparkFlight(p0, b2Curves[i][0], b2Curves[i][1], b2Curves[i][2], B2_SPARK_T0[i], B2_SPARK_DUR[i]);
+      }
+
+      // Native 1:1 dotWave cards ignite cleanly right on spark arrival (with tiny momentum settle, zero dot squish)
+      for (let i = 0; i < 4; i++) {
+        const lt = t - B2_ENTER[i];
+        if (lt < 0) continue;
+        const swStart = B2_SWEEP[i];
+        const swU = t < swStart ? -1 : S(t, swStart, swStart + 0.68);
+        if (swU >= 0.999) continue;
+        const sweep = swU < 0 ? -1 : mix(0, 1.15, swU);
+        const a = ep(lt, 0.0, 0.22);
+        if (a <= 0.005) continue;
+        const settle = limitedSpring(lt);
+        const dySettle = mix(14, 0, settle);
+        const x = B2_POS[i][0], y = B2_POS[i][1] + dySettle;
+        const w = B2_SZ, h = B2_SZ;
+        const bedAlpha = swU < 0 ? 0.58 : 0.58 * (1 - S(swU, 0.0, 0.65));
+        alpha(a, () => {
+          dotWave(x, y, w, h, t, {
+            cols: 20, rows: 20, radius: 18, seed: B2_SEEDS[i],
+            bgAlpha: bedAlpha, pad: 12, sparkle: true, sweep: sweep
+          });
+        });
+      }
+    }
+
+    // === Beat 3 Orb (480, 517) -> Beat 4 3 Right Biome Variants Spark Split (19.48 - 23.00) ===
+    if (t >= 19.48 && t < 23.00) {
+      // Anticipation pulse at the collapsing Beat 3 orb center (480, 517)
+      if (t >= 19.48 && t < 19.86) {
+        const pAnt = S(t, 19.48, 19.66);
+        const pBurst = 1 - S(t, 19.64, 19.86);
+        const rCore = mix(13, 7, pAnt) + mix(0, 14, 1 - pBurst);
+        const oA = pAnt * pBurst;
+        alpha(oA * 0.06, () => circ(480, 517, rCore * 2.8, aqua));
+        alpha(oA * 0.14, () => circ(480, 517, rCore * 2.0, aqua));
+        alpha(oA * 0.30, () => circ(480, 517, rCore * 1.25, aqua));
+        alpha(oA * 0.85, () => circ(480, 517, rCore * 0.65, paper));
+      }
+      const p0b = [480, 517];
+      const b4Curves = [
+        [[375, 560], [338, 446], [B4_VAR_X[0] + 90, 366]], // graceful low-left sweep to grass
+        [[535, 340], [575, 248], [B4_VAR_X[1] + 90, 366]], // soaring high arc to stone
+        [[640, 558], [818, 472], [B4_VAR_X[2] + 90, 366]]  // wide swooping right-up flourish to sand
+      ];
+      for (let i = 0; i < 3; i++) {
+        drawSparkFlight(p0b, b4Curves[i][0], b4Curves[i][1], b4Curves[i][2], B4_SPARK_T0[i], B4_SPARK_DUR[i]);
+      }
+
+      for (let i = 0; i < 3; i++) {
+        const lt = t - B4_ENTER[i];
+        if (lt < 0) continue;
+        const swStart = B4_SWEEP[i];
+        const swU = t < swStart ? -1 : S(t, swStart, swStart + 0.85);
+        if (swU >= 0.999) continue;
+        const sweep = swU < 0 ? -1 : mix(0, 1.15, swU);
+        const a = ep(lt, 0.0, 0.22);
+        if (a <= 0.005) continue;
+        const settle = limitedSpring(lt);
+        const dySettle = mix(14, 0, settle);
+        const x = B4_VAR_X[i], y = 276 + dySettle;
+        const w = 180, h = 180;
+        const bedAlpha = swU < 0 ? 0.58 : 0.58 * (1 - S(swU, 0.0, 0.65));
+        alpha(a, () => {
+          dotWave(x, y, w, h, t, {
+            cols: 20, rows: 20, radius: 18, seed: B4_SEEDS[i],
+            bgAlpha: bedAlpha, pad: 12, sparkle: true, sweep: sweep
+          });
+        });
+      }
+    }
+  });
+
+  // ---------------- 6. Full-Screen Semantic Kinetic Typography Shots + Concise Support Captions ----------------
+  element('caption', () => {
+    // True 3D perspective-projected rotating die (6 faces, back-face culling, directional shading, 3D projected pips)
+    function drawDie3D(cx, cy, halfSz, rxDeg, ryDeg, rzDeg, locked) {
+      const rad = Math.PI / 180;
+      const ax = rxDeg * rad, ay = ryDeg * rad, az = rzDeg * rad;
+      const cxA = Math.cos(ax), sxA = Math.sin(ax);
+      const cyA = Math.cos(ay), syA = Math.sin(ay);
+      const czA = Math.cos(az), szA = Math.sin(az);
+      const rot = (x, y, z) => {
+        const y1 = y * cxA - z * sxA, z1 = y * sxA + z * cxA;
+        const x2 = x * cyA + z1 * syA, z2 = -x * syA + z1 * cyA;
+        return [x2 * czA - y1 * szA, x2 * szA + y1 * czA, z2];
+      };
+      const focal = 4.6, zCam = 4.4;
+      const proj = (p) => {
+        const k = focal / (zCam - p[2]);
+        return [cx + p[0] * halfSz * k, cy + p[1] * halfSz * k, k];
+      };
+      const pipsMap = {
+        1: [[0, 0]],
+        2: [[-1, -1], [1, 1]],
+        3: [[-1, -1], [0, 0], [1, 1]],
+        4: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
+        5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]],
+        6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]
+      };
+      // Opposite faces sum to 7: +Z=6, -Z=1, +X=3, -X=4, -Y=2(top), +Y=5(bottom)
+      const faces = [
+        { val: 6, n: [0, 0, 1],  u: [1, 0, 0],  v: [0, 1, 0] },
+        { val: 1, n: [0, 0, -1], u: [-1, 0, 0], v: [0, 1, 0] },
+        { val: 3, n: [1, 0, 0],  u: [0, 0, -1], v: [0, 1, 0] },
+        { val: 4, n: [-1, 0, 0], u: [0, 0, 1],  v: [0, 1, 0] },
+        { val: 2, n: [0, -1, 0], u: [1, 0, 0],  v: [0, 0, 1] },
+        { val: 5, n: [0, 1, 0],  u: [1, 0, 0],  v: [0, 0, -1] }
+      ];
+      const lx = -0.38, ly = -0.52, lz = 0.76;
+      const vis = [];
+      for (let i = 0; i < faces.length; i++) {
+        const f = faces[i];
+        const rn = rot(f.n[0], f.n[1], f.n[2]);
+        if (rn[2] <= 0.03) continue; // back-face cull
+        const ru = rot(f.u[0], f.u[1], f.u[2]);
+        const rv = rot(f.v[0], f.v[1], f.v[2]);
+        const ndotl = Math.max(0, rn[0] * lx + rn[1] * ly + rn[2] * lz);
+        vis.push({ f, rn, ru, rv, ndotl, z: rn[2] });
+      }
+      vis.sort((a, b) => a.z - b.z);
+      const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+      for (let i = 0; i < vis.length; i++) {
+        const { f, rn, ru, rv, ndotl } = vis[i];
+        const isHeroFace = locked && f.val === 6;
+        const pts = corners.map(([cu, cv]) => {
+          const p3 = [rn[0] + ru[0] * cu + rv[0] * cv, rn[1] + ru[1] * cu + rv[1] * cv, rn[2] + ru[2] * cu + rv[2] * cv];
+          const pr = proj(p3);
+          return [pr[0], pr[1]];
+        });
+        const faceCol = isHeroFace
+          ? (TOKENS.colors.oceanMid || blue)
+          : (ndotl > 0.62 ? (TOKENS.colors.blue || blue) : (ndotl > 0.28 ? (TOKENS.colors.cobaltStrong || blue) : (TOKENS.colors.ink || blue)));
+        const edgeCol = isHeroFace ? aqua : paper;
+        poly(pts, faceCol);
+        for (let e = 0; e < 4; e++) {
+          const aP = pts[e], bP = pts[(e + 1) % 4];
+          line(aP[0], aP[1], bP[0], bP[1], edgeCol, isHeroFace ? 3.2 : 2.2);
+        }
+        const pList = pipsMap[f.val];
+        const pipCol = isHeroFace ? aqua : paper;
+        const fScale = Math.sqrt(Math.max(0.25, rn[2]));
+        for (let k = 0; k < pList.length; k++) {
+          const pu = pList[k][0] * 0.48, pv = pList[k][1] * 0.48;
+          const p3 = [rn[0] + ru[0] * pu + rv[0] * pv, rn[1] + ru[1] * pu + rv[1] * pv, rn[2] + ru[2] * pu + rv[2] * pv];
+          const pr = proj(p3);
+          circ(pr[0], pr[1], 5.6 * pr[2] * (halfSz / 40) * fScale, pipCol);
+        }
+      }
+    }
+
+    // True 3D perspective shaded cube (used for Shot 3 "一母裂变" 1-core cleaving into 3 orbiting 3D shards)
+    function drawCube3D(cx, cy, halfSz, rxDeg, ryDeg, rzDeg, isCore) {
+      const rad = Math.PI / 180;
+      const ax = rxDeg * rad, ay = ryDeg * rad, az = rzDeg * rad;
+      const cxA = Math.cos(ax), sxA = Math.sin(ax);
+      const cyA = Math.cos(ay), syA = Math.sin(ay);
+      const czA = Math.cos(az), szA = Math.sin(az);
+      const rot = (x, y, z) => {
+        const y1 = y * cxA - z * sxA, z1 = y * sxA + z * cxA;
+        const x2 = x * cyA + z1 * syA, z2 = -x * syA + z1 * cyA;
+        return [x2 * czA - y1 * szA, x2 * szA + y1 * czA, z2];
+      };
+      const focal = 4.6, zCam = 4.4;
+      const proj = (p) => {
+        const k = focal / (zCam - p[2]);
+        return [cx + p[0] * halfSz * k, cy + p[1] * halfSz * k];
+      };
+      const faces = [
+        { n: [0, 0, 1],  u: [1, 0, 0],  v: [0, 1, 0] },
+        { n: [0, 0, -1], u: [-1, 0, 0], v: [0, 1, 0] },
+        { n: [1, 0, 0],  u: [0, 0, -1], v: [0, 1, 0] },
+        { n: [-1, 0, 0], u: [0, 0, 1],  v: [0, 1, 0] },
+        { n: [0, -1, 0], u: [1, 0, 0],  v: [0, 0, 1] },
+        { n: [0, 1, 0],  u: [1, 0, 0],  v: [0, 0, -1] }
+      ];
+      const lx = -0.38, ly = -0.52, lz = 0.76;
+      const vis = [];
+      for (let i = 0; i < faces.length; i++) {
+        const f = faces[i];
+        const rn = rot(f.n[0], f.n[1], f.n[2]);
+        if (rn[2] <= 0.03) continue;
+        const ru = rot(f.u[0], f.u[1], f.u[2]);
+        const rv = rot(f.v[0], f.v[1], f.v[2]);
+        const ndotl = Math.max(0, rn[0] * lx + rn[1] * ly + rn[2] * lz);
+        vis.push({ rn, ru, rv, ndotl, z: rn[2] });
+      }
+      vis.sort((a, b) => a.z - b.z);
+      const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+      for (let i = 0; i < vis.length; i++) {
+        const { rn, ru, rv, ndotl } = vis[i];
+        const pts = corners.map(([cu, cv]) => proj([
+          rn[0] + ru[0] * cu + rv[0] * cv,
+          rn[1] + ru[1] * cu + rv[1] * cv,
+          rn[2] + ru[2] * cu + rv[2] * cv
+        ]));
+        const faceCol = isCore
+          ? (ndotl > 0.62 ? aqua : (ndotl > 0.30 ? (TOKENS.colors.oceanMid || blue) : (TOKENS.colors.cobaltStrong || blue)))
+          : (ndotl > 0.62 ? (TOKENS.colors.oceanMid || blue) : (ndotl > 0.30 ? (TOKENS.colors.blue || blue) : (TOKENS.colors.cobaltStrong || blue)));
+        const edgeCol = isCore ? paper : aqua;
+        poly(pts, faceCol);
+        for (let e = 0; e < 4; e++) {
+          const aP = pts[e], bP = pts[(e + 1) % 4];
+          line(aP[0], aP[1], bP[0], bP[1], edgeCol, isCore ? 2.8 : 2.0);
+        }
+      }
+    }
+
+    // True 3D rotating Normal-Map Octahedron Crystal (each triangular facet shaded from its real 3D normal -> sweeps to 3D lit crystal)
+    function drawNormalCrystal3D(cx, cy, radius, rxDeg, ryDeg, rzDeg, litMix) {
+      const rad = Math.PI / 180;
+      const ax = rxDeg * rad, ay = ryDeg * rad, az = rzDeg * rad;
+      const cxA = Math.cos(ax), sxA = Math.sin(ax);
+      const cyA = Math.cos(ay), syA = Math.sin(ay);
+      const czA = Math.cos(az), szA = Math.sin(az);
+      const rot = (p) => {
+        const y1 = p[1] * cxA - p[2] * sxA, z1 = p[1] * sxA + p[2] * cxA;
+        const x2 = p[0] * cyA + z1 * syA, z2 = -p[0] * syA + z1 * cyA;
+        return [x2 * czA - y1 * szA, x2 * szA + y1 * czA, z2];
+      };
+      const focal = 4.6, zCam = 4.4;
+      const proj = (p) => {
+        const k = focal / (zCam - p[2]);
+        return [cx + p[0] * radius * k, cy + p[1] * radius * k];
+      };
+      const verts = [
+        [0, -1.22, 0], [0, 1.22, 0],
+        [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]
+      ].map(rot);
+      const tris = [
+        [0, 4, 2], [0, 2, 5], [0, 5, 3], [0, 3, 4],
+        [1, 2, 4], [1, 5, 2], [1, 3, 5], [1, 4, 3]
+      ];
+      const lx = -0.35, ly = -0.50, lz = 0.79;
+      const vis = [];
+      for (let i = 0; i < tris.length; i++) {
+        const a = verts[tris[i][0]], b = verts[tris[i][1]], d = verts[tris[i][2]];
+        const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        const e2 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+        let nx = e1[1] * e2[2] - e1[2] * e2[1];
+        let ny = e1[2] * e2[0] - e1[0] * e2[2];
+        let nz = e1[0] * e2[1] - e1[1] * e2[0];
+        const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        nx /= nl; ny /= nl; nz /= nl;
+        if (nz <= 0.02) continue;
+        const cz = (a[2] + b[2] + d[2]) / 3;
+        vis.push({ a, b, d, nx, ny, nz, cz });
+      }
+      vis.sort((p, q) => p.cz - q.cz);
+      for (let i = 0; i < vis.length; i++) {
+        const { a, b, d, nx, ny, nz } = vis[i];
+        // OpenGL +Y Up tangent-space normal color (lavender/cyan/magenta) -> sweeps smoothly to 3D lit ice-aqua facets
+        const nr = Math.round((nx * 0.5 + 0.5) * 255);
+        const ng = Math.round((-ny * 0.5 + 0.5) * 255);
+        const nb = Math.round((nz * 0.5 + 0.5) * 255);
+        const ndotl = Math.max(0, nx * lx + ny * ly + nz * lz);
+        const lr = Math.round(Math.min(255, 110 + 140 * ndotl));
+        const lg = Math.round(Math.min(255, 195 + 60 * ndotl));
+        const lb = Math.round(Math.min(255, 240 + 15 * ndotl));
+        const rC = Math.round(mix(nr, lr, litMix));
+        const gC = Math.round(mix(ng, lg, litMix));
+        const bC = Math.round(mix(nb, lb, litMix));
+        const pts = [proj(a), proj(b), proj(d)];
+        poly(pts, 'rgb(' + rC + ',' + gC + ',' + bC + ')');
+        line(pts[0][0], pts[0][1], pts[1][0], pts[1][1], paper, 1.8);
+        line(pts[1][0], pts[1][1], pts[2][0], pts[2][1], paper, 1.8);
+        line(pts[2][0], pts[2][1], pts[0][0], pts[0][1], paper, 1.8);
+      }
+    }
+
+    // True 3D isometric layered pixel-tile stack icon for Beat 1 Cover (3 floating shaded 3D ground slabs)
+    function drawTileStack3D(cx, cy, halfSz, rxDeg, ryDeg, rzDeg, spread) {
+      const rad = Math.PI / 180;
+      const ax = rxDeg * rad, ay = ryDeg * rad, az = rzDeg * rad;
+      const cxA = Math.cos(ax), sxA = Math.sin(ax);
+      const cyA = Math.cos(ay), syA = Math.sin(ay);
+      const czA = Math.cos(az), szA = Math.sin(az);
+      const rot = (x, y, z) => {
+        const y1 = y * cxA - z * sxA, z1 = y * sxA + z * cxA;
+        const x2 = x * cyA + z1 * syA, z2 = -x * syA + z1 * cyA;
+        return [x2 * czA - y1 * szA, x2 * szA + y1 * czA, z2];
+      };
+      const focal = 4.8, zCam = 4.8;
+      const proj = (p) => {
+        const k = focal / (zCam - p[2]);
+        return [cx + p[0] * halfSz * k, cy + p[1] * halfSz * k];
+      };
+      const layers = [
+        { yOff: 0.72 * spread,  col: TOKENS.colors.cobaltStrong || blue, edge: dim },
+        { yOff: 0.0,            col: TOKENS.colors.blue || blue,         edge: paper },
+        { yOff: -0.72 * spread, col: TOKENS.colors.oceanMid || blue,     edge: aqua }
+      ];
+      const th = 0.16;
+      for (let i = 0; i < layers.length; i++) {
+        const L = layers[i];
+        const yT = L.yOff - th, yB = L.yOff + th;
+        const topPts = [[-1, yT, -1], [1, yT, -1], [1, yT, 1], [-1, yT, 1]].map(p => proj(rot(p[0], p[1], p[2])));
+        const botPts = [[-1, yB, -1], [1, yB, -1], [1, yB, 1], [-1, yB, 1]].map(p => proj(rot(p[0], p[1], p[2])));
+        // Front-left & front-right thickness sides
+        poly([topPts[3], topPts[2], botPts[2], botPts[3]], TOKENS.colors.ink || blue);
+        poly([topPts[2], topPts[1], botPts[1], botPts[2]], TOKENS.colors.cobaltStrong || blue);
+        // Top slab face
+        poly(topPts, L.col);
+        for (let e = 0; e < 4; e++) {
+          const aP = topPts[e], bP = topPts[(e + 1) % 4];
+          line(aP[0], aP[1], bP[0], bP[1], L.edge, i === 2 ? 2.6 : 1.8);
+        }
+      }
+    }
+
+    // === BEAT 1 EDITORIAL COVER LOCKUP (0.00 - 4.58): True 3D Tile-Stack Icon + Strong Focal Hierarchy + Async Exits ===
+    if (t < 4.58) {
+      // 1) True 3D Isometric Tile Stack Icon above the cover title — enters first, exits LAST (4.20..4.52)
+      const icOut = S(t, 4.20, 4.52);
+      const icA = ep(t, 0.06, 0.28) * (1 - icOut);
+      if (icA > 0.005) {
+        const spIc = limitedSpring(t - 0.06);
+        const icX = 128 - mix(0, 26, icOut);
+        const icY = 264 + mix(24, 0, clamp(spIc)) + Math.sin(t * 2.6) * 3.5;
+        const spread = mix(0.2, 1.0, clamp(spIc, 0, 1.08));
+        alpha(icA, () => drawTileStack3D(icX, icY, 34, 28, -34 + t * 24 + mix(0, 65, icOut), 4, spread));
+      }
+
+      // 2) Subordinate prefix "像素地面" (46px paper) — exits first (3.98..4.24)
+      const out1 = S(t, 3.98, 4.24);
+      const a1 = ep(t, 0.18, 0.42) * (1 - out1);
+      if (a1 > 0.005) {
+        const dx1 = mix(0, -20, out1);
+        const dy1 = mix(20, 0, limitedSpring(t - 0.18));
+        alpha(a1, () => text('像素地面', 72 + dx1, 386 + dy1, 46, paper, 700, 'left'));
+      }
+
+      // 3) Secondary "无缝" (54px paper) + GIANT Dominant Hero "量产" (116px aqua) — strong focal weight!
+      const out2 = S(t, 4.08, 4.36);
+      const a2 = ep(t, 0.28, 0.52) * (1 - out2);
+      if (a2 > 0.005) {
+        const sp2 = limitedSpring(t - 0.28);
+        const dx2 = mix(0, -24, out2);
+        const dy2 = mix(26, 0, clamp(sp2));
+        alpha(a2, () => text('无缝', 72 + dx2, 494 + dy2, 54, paper, 700, 'left'));
+      }
+
+      const out3 = S(t, 4.14, 4.44);
+      const a3 = ep(t, 0.34, 0.58) * (1 - out3);
+      if (a3 > 0.005) {
+        const sp3 = limitedSpring(t - 0.34);
+        const sc3 = mix(0.80, 1.0, clamp(sp3, 0, 1.08));
+        const dx3 = mix(0, -28, out3);
+        alpha(a3, () => {
+          withPose({ x: 314 + dx3, y: 472, scale: sc3 }, () => {
+            text('量产', 0, 42, 116, aqua, 700, 'center');
+          });
+        });
+      }
+      return;
+    }
+
+    // === FULL-SCREEN KINETIC SHOT 2 (4.60 - 6.38): True 3D Tumbling Die + Oversized "抽卡" + Locked "筛选" (Async Exits) ===
+    if (t >= 4.60 && t < 6.38) {
+      const lt = t - 4.60;
+
+      // 1) True 3D Tumbling Die — enters on 2-hop Disney bounce, settles at 3/4 3D hero pose (front 6 + top 2 + side 3), rolls out LAST
+      const dieOut = S(lt, 1.44, 1.74);
+      const dieA = ep(lt, 0.04, 0.20) * (1 - dieOut);
+      if (dieA > 0.005) {
+        const rollU = clamp((lt - 0.05) / 0.58);
+        const hop1 = rollU < 0.58 ? Math.sin((rollU / 0.58) * Math.PI) * 78 : 0;
+        const hop2 = rollU >= 0.58 ? Math.sin(((rollU - 0.58) / 0.42) * Math.PI) * 26 : 0;
+        const dieX = mix(118, 256, out(rollU)) - mix(0, 42, dieOut);
+        const dieY = mix(346, 376, out(rollU)) - hop1 - hop2 + mix(0, 18, dieOut);
+        const dieLocked = lt >= 0.62;
+        const idleBreath = dieLocked ? Math.sin((lt - 0.62) * 4.5) * 3.0 : 0;
+        const rx = mix(-340, 18, out(rollU)) + idleBreath + mix(0, 75, dieOut);
+        const ry = mix(-510, -24, out(rollU)) + idleBreath * 0.8 - mix(0, 110, dieOut);
+        const rz = mix(-185, 4, out(rollU)) - mix(0, 45, dieOut);
+        const popSz = dieLocked ? 38 * (1 + 0.10 * (1 - clamp(limitedSpring(lt - 0.62)))) : 38;
+        alpha(dieA, () => drawDie3D(dieX, dieY, popSz, rx, ry, rz, dieLocked));
+      }
+
+      // 2) OVERSIZED Hero "抽卡" (120px) — pops in second, peels out third (1.36..1.64)
+      const drawOut = S(lt, 1.36, 1.64);
+      const drawA = ep(lt, 0.14, 0.34) * (1 - drawOut);
+      if (drawA > 0.005) {
+        const spDraw = limitedSpring(lt - 0.14);
+        const scDraw = mix(0.82, 1.0, clamp(spDraw, 0, 1.08));
+        const dyOut = mix(0, -16, drawOut);
+        alpha(drawA, () => {
+          withPose({ x: 468, y: 376 + dyOut, scale: scDraw }, () => {
+            text('抽卡', 0, 42, 120, paper, 700, 'center');
+          });
+        });
+      }
+
+      // 3) Secondary "筛选" (54px) + snapping aqua viewfinder corners — enters third, peels out second (1.28..1.52)
+      const filtOut = S(lt, 1.28, 1.52);
+      const filtA = ep(lt, 0.46, 0.70) * (1 - filtOut);
+      if (filtA > 0.005) {
+        const spFilt = limitedSpring(lt - 0.46);
+        const fx = 690 + mix(24, 0, clamp(spFilt)) + mix(0, 26, filtOut);
+        const fy = 398;
+        alpha(filtA, () => {
+          text('筛选', fx, fy, 54, aqua, 700, 'center');
+          const pad = mix(26, 0, clamp(spFilt)) + mix(0, 14, filtOut);
+          const bx = fx - 64 - pad, by = 338 - pad * 0.5, bw = 128 + pad * 2, bh = 86 + pad, cn = 18;
+          line(bx, by, bx + cn, by, aqua, 3.5); line(bx, by, bx, by + cn, aqua, 3.5);
+          line(bx + bw - cn, by, bx + bw, by, aqua, 3.5); line(bx + bw, by, bx + bw, by + cn, aqua, 3.5);
+          line(bx, by + bh, bx + cn, by + bh, aqua, 3.5); line(bx, by + bh - cn, bx, by + bh, aqua, 3.5);
+          line(bx + bw - cn, by + bh, bx + bw, by + bh, aqua, 3.5); line(bx + bw, by + bh - cn, bx + bw, by + bh, aqua, 3.5);
+        });
+      }
+
+      return;
+    }
+
+    // === FULL-SCREEN KINETIC SHOT 3 (14.40 - 15.95): 3D Cleaving Cube Icon + Subordinate "一母" (54px) + GIANT "裂变" (120px) ===
+    if (t >= 14.40 && t < 15.95) {
+      const lt = t - 14.40;
+
+      // 1) 3D Semantic Cleaving Cube Icon (1 core cube splits into 3 orbiting 3D satellite cubes) — exits LAST (1.28..1.54)
+      const iconOut = S(lt, 1.28, 1.54);
+      const iconA = ep(lt, 0.04, 0.22) * (1 - iconOut);
+      if (iconA > 0.005) {
+        const splitP = clamp(limitedSpring(lt - 0.34), 0, 1.08);
+        const coreX = 248 - mix(0, 34, iconOut);
+        const coreY = 376;
+        const spin = lt * 48;
+        // 3 satellite 3D cubes fan out in 3D orbits around the core cube
+        const sats = [
+          { dx: -56, dy: -52, rx: 28, ry: -42, t0: 0.34 },
+          { dx: 58,  dy: -48, rx: -24, ry: 38, t0: 0.40 },
+          { dx: 54,  dy: 54,  rx: 32, ry: 26,  t0: 0.46 }
+        ];
+        alpha(iconA, () => {
+          for (let i = 0; i < 3; i++) {
+            const sP = clamp(limitedSpring(lt - sats[i].t0), 0, 1.06);
+            const sOut = S(lt, 1.18 + i * 0.05, 1.40 + i * 0.05);
+            const sa = ep(lt, sats[i].t0 - 0.02, sats[i].t0 + 0.14) * (1 - sOut);
+            if (sa <= 0.01) continue;
+            const sx = coreX + sats[i].dx * (sP + 0.45 * sOut);
+            const sy = coreY + sats[i].dy * (sP + 0.45 * sOut);
+            alpha(sa, () => {
+              line(coreX, coreY, sx, sy, aqua, 1.8);
+              drawCube3D(sx, sy, 16, sats[i].rx + spin * 0.7, sats[i].ry + spin * 1.1, i * 25, false);
+            });
+          }
+          // Anchored 3D Master Core Cube on top
+          const coreSz = mix(34, 28, clamp(splitP));
+          drawCube3D(coreX, coreY, coreSz, 20 + spin * 0.4, -26 + spin * 0.8 + mix(0, 90, iconOut), 6, true);
+        });
+      }
+
+      // 2) Subordinate prefix "一母" (54px) — enters early, peels out FIRST (1.12..1.34)
+      const preOut = S(lt, 1.12, 1.34);
+      const preA = ep(lt, 0.10, 0.30) * (1 - preOut);
+      if (preA > 0.005) {
+        const spPre = limitedSpring(lt - 0.10);
+        const px = 422 - mix(18, 0, clamp(spPre)) - mix(0, 20, preOut);
+        alpha(preA, () => text('一母', px, 398, 54, paper, 700, 'center'));
+      }
+
+      // 3) GIANT Hero "裂变" (120px aqua) — cleaves into frame with spring impact, exits second (1.20..1.48)
+      const heroOut = S(lt, 1.20, 1.48);
+      const heroA = ep(lt, 0.24, 0.44) * (1 - heroOut);
+      if (heroA > 0.005) {
+        const spH = limitedSpring(lt - 0.24);
+        const scH = mix(0.78, 1.0, clamp(spH, 0, 1.08));
+        const dxH = mix(-22, 0, clamp(spH)) + mix(0, 26, heroOut);
+        alpha(heroA, () => {
+          withPose({ x: 624 + dxH, y: 376, scale: scH }, () => {
+            text('裂变', 0, 42, 120, aqua, 700, 'center');
+          });
+        });
+      }
+      return;
+    }
+
+    // === FULL-SCREEN KINETIC SHOT 4 (24.40 - 26.08): 3D Normal-Map Crystal + Subordinate "法线" (54px) + GIANT Normal-Map "打光" (114px) ===
+    if (t >= 24.40 && t < 26.08) {
+      const lt = t - 24.40;
+      const sweep = lt < 0.34 ? 0 : S(lt, 0.34, 1.22);
+
+      // 1) True 3D Rotating Normal-Map Octahedron Crystal — exits LAST (1.38..1.66)
+      const crysOut = S(lt, 1.38, 1.66);
+      const crysA = ep(lt, 0.04, 0.22) * (1 - crysOut);
+      if (crysA > 0.005) {
+        const spC = limitedSpring(lt - 0.04);
+        const cx = mix(176, 244, clamp(spC)) - mix(0, 34, crysOut);
+        const cy = 376 + Math.sin(lt * 3.8) * 4;
+        const litCrystal = S(sweep, 0.05, 0.70);
+        alpha(crysA, () => drawNormalCrystal3D(cx, cy, 48, 18 + lt * 26, -32 + lt * 82 + mix(0, 90, crysOut), 8, litCrystal));
+      }
+
+      // 2) Subordinate "法线" (54px) — exits FIRST (1.18..1.42)
+      const preOut = S(lt, 1.18, 1.42);
+      const preA = ep(lt, 0.12, 0.32) * (1 - preOut);
+      if (preA > 0.005) {
+        const spP = limitedSpring(lt - 0.12);
+        const px = 406 - mix(16, 0, clamp(spP)) - mix(0, 18, preOut);
+        alpha(preA, () => text('法线', px, 398, 54, paper, 700, 'center'));
+      }
+
+      // 3) GIANT Normal-Map Beveled "打光" (114px) swept by live point-light orb — exits second (1.28..1.56)
+      const mainOut = S(lt, 1.28, 1.56);
+      const a = ep(lt, 0.18, 0.38) * (1 - mainOut);
+      if (a > 0.005) {
+        const tnCv = TEXT_NORMAL.render(sweep);
+        const sc = 1.08;
+        const dw = TEXT_NORMAL.W * sc, dh = TEXT_NORMAL.H * sc;
+        const dx = 626 - dw * 0.5 + mix(0, 22, mainOut);
+        const dy = 376 - dh * 0.5;
+        alpha(a, () => {
+          if (tnCv) {
+            image(tnCv, dx, dy, dw, dh, true);
+          } else {
+            text('打光', 626, 418, 114, aqua, 700, 'center');
+          }
+          const orbA = S(lt, 0.30, 0.44) * (1 - S(lt, 1.16, 1.34));
+          if (orbA > 0.01) {
+            const beamX = dx + mix(0.06, 0.94, sweep) * dw;
+            const beamY = dy + 0.44 * dh;
+            alpha(orbA * 0.14, () => circ(beamX, beamY, 44, paper));
+            alpha(orbA * 0.28, () => circ(beamX, beamY, 18, aqua));
+            alpha(orbA * 0.90, () => circ(beamX, beamY, 5, paper));
+          }
+        });
+      }
+      return;
+    }
+
+    // === Bold closing lockup in Beat 6 only (show-don't-tell: zero redundant narrator subtitles in demo beats) ===
+    if (t >= 30.52) {
+      const a = ep(t, 30.54, 30.86);
+      if (a > 0.005) alpha(a, () => text('无缝平铺 · 风格统一', 480, 646, 36, paper, 700, 'center'));
+    }
+  });
+}
