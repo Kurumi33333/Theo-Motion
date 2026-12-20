@@ -6,5 +6,6 @@ animation-registry.json text eol=lf
 style-lock.json text eol=lf
 brand/*.json text eol=lf
 brand/*.css text eol=lf
+examples/*/vendor/* text eol=lf
 *.otf binary
 *.woff2 binary
