@@ -4,14 +4,12 @@
       "id": "subject",
       "role": "concept_visual",
       "mode": "new",
-      "reason": "Subject-specific stage visual on the reference viewport; no existing complete concept component",
-      "dependencies": [
-        "text"
-      ],
+      "reason": "Project-local visual subject for this topic, drawn directly on the canvas over the ASCII background (replace with the work's own subject). No registered component covers an arbitrary topic's own subject.",
+      "dependencies": [],
       "onboarding": "prototype-only"
     },
     {
-      "id": "label",
+      "id": "caption",
       "role": "text",
       "mode": "reuse",
       "api": "text"

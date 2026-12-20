@@ -60,7 +60,12 @@ function check(job,source,plan,mode='code'){
  const onboarding=review.map(r=>({id:r.id,role:r.role,action:r.onboarding,library:false,hint:'project-local prototype; not collected on the shelf; register it in the shared library (runtime function + component-registry.json components/library + preview DEMOS demo + unregistered-function rule + relock + version bump) before another work can reuse it'}));
  if(mode==='plan')return {status:issues.length?'BLOCK':review.length?'REVIEW':'PASS',issues,review,onboarding};
  let ast;try{ast=acorn.parse(source,{ecmaVersion:'latest',sourceType:'script',locations:true})}catch(e){fail('PARSE',e.message);return {status:'BLOCK',issues,review,onboarding}}
- const approved=new Set(Object.values(reg.components).flat()),seen=new Map(),scopeNodes=new Set(),parents=new Map();
+ const approved=new Set(Object.values(reg.components).flat()),seen=new Map(),scopeNodes=new Set(),scopeIds=new Map(),parents=new Map();
+ const bindVals=new Map(),bindCount=new Map();
+ walk.simple(ast,{VariableDeclarator(n){if(n.id.type!=='Identifier')return;const k=n.id.name;bindCount.set(k,(bindCount.get(k)||0)+1);const v=literalNumber(n.init);if(v!=null)bindVals.set(k,v);else bindVals.delete(k)}});
+ const numOf=(node)=>{const lit=literalNumber(node);if(lit!=null)return lit;if(node&&node.type==='Identifier'&&bindCount.get(node.name)===1&&bindVals.has(node.name))return bindVals.get(node.name);return null};
+ const alphaFactor=(anc)=>{for(const a of anc||[])if(a.type==='CallExpression'&&a.callee.type==='Identifier'&&a.callee.name==='alpha'){const f=literalNumber(a.arguments[0]);if(f!=null&&f<0.6)return f}return null};
+ const opaqueColor=(node)=>{if(!node)return false;if(node.type==='Literal'){if(typeof node.value!=='string')return false;const m=node.value.match(/^rgba\([^)]*,\s*([0-9.]+)\s*\)$/i);return m?Number(m[1])>=0.85:/^rgb/i.test(node.value)||node.value.startsWith('#')}return node.type==='Identifier'||node.type==='MemberExpression'||node.type==='LogicalExpression'||node.type==='ConditionalExpression'}
  const TEXT_API={text:{str:0,size:3},en:{str:0,size:3},small:{str:0,size:null},steppedEn:{str:0,size:3},steppedCN:{str:0,size:3},plateCN:{str:0,size:3},pillessTag:{str:0,size:null}};
  const reserved=new Set([...approved,...reg.primitive,'element','drawContent','TOKENS','JOB','ASSETS','c','cv','W','H','D','T','SERIF_ART','QUAD_GEOMETRY','window','document']);
  function callsIn(node){const calls=[];walk.simple(node,{CallExpression(n){if(n.callee.type==='Identifier')calls.push(n.callee.name)}});return calls}
@@ -70,14 +75,14 @@ function check(job,source,plan,mode='code'){
    const [id,fn]=n.arguments;
    if(id?.type!=='Literal'||typeof id.value!=='string'||!byId.has(id.value)||!['ArrowFunctionExpression','FunctionExpression'].includes(fn?.type)){fail('ELEMENT_SCOPE','element(id, ()=>...) requires declared literal ID and inline callback');return}
    if(seen.has(id.value))fail('DUPLICATE_SCOPE',id.value+' declared more than once');
-   seen.set(id.value,fn);scopeNodes.add(fn);
+   seen.set(id.value,fn);scopeNodes.add(fn);scopeIds.set(fn,id.value);
    const e=byId.get(id.value),role=canonical(e.role),calls=callsIn(fn);
    if(e.mode==='reuse'&&!calls.includes(e.api))fail('MISSING_API',e.id+' must call '+e.api+' within its own scope');
    if(e.mode==='new')for(const d of e.dependencies||[]){if(!reg.components[canonical(d)]?.some(a=>calls.includes(a)))fail('MISSING_DEPENDENCY',e.id+' must reuse '+d)}
    if(role==='title_plate'&&calls.some(a=>['rect','poly','circ','angularPlate'].includes(a)&&a!==e.api))fail('DUPLICATE_PLATE',e.id+' draws a second custom plate');
   }
  });
- walk.full(ast,n=>{
+ walk.fullAncestor(ast,(n,_state,anc)=>{
   if(n.type==='CallExpression'){
    const f=n.callee;
    if(f.type==='Identifier'&&f.name==='semantic'){const arg=n.arguments[0];if(arg?.type==='Literal'&&!validIcon(arg.value))fail('ICON_SEMANTIC','Unknown semantic icon: '+String(arg.value));}
@@ -90,6 +95,15 @@ function check(job,source,plan,mode='code'){
     if(spec.size!=null){const sz=literalNumber(n.arguments[spec.size]);if(sz!=null&&sz<typoGate.minFontPx)fail('TEXT_MIN_SIZE',f.name+' font size '+sz+' < '+typoGate.minFontPx+' at '+line);}
     if(f.name==='pillessTag'){const opt=n.arguments[2];if(opt&&opt.type==='ObjectExpression')for(const p of opt.properties){if(p.type==='Property'&&((p.key.type==='Identifier'&&p.key.name==='size')||(p.key.type==='Literal'&&p.key.value==='size'))){const sz=literalNumber(p.value);if(sz!=null&&sz<typoGate.minFontPx)fail('TEXT_MIN_SIZE','pillessTag font size '+sz+' < '+typoGate.minFontPx+' at '+line)}}}
    }
+   if(f.type==='Identifier'&&f.name==='rect'){
+    const w=numOf(n.arguments[2]),h=numOf(n.arguments[3]);
+    if(w!=null&&h!=null&&w>=380&&h>=280&&w*h>=0.20*960*720&&opaqueColor(n.arguments[4])&&alphaFactor(anc)==null){
+     const scopeFn=(anc||[]).find(a=>scopeIds.has(a));
+     const el=scopeFn?byId.get(scopeIds.get(scopeFn)):null;
+     const role=el&&typeof el.role==='string'?canonical(el.role):'';
+     if(role!=='pixel_tile_stage')fail('OPAQUE_PANEL','Opaque full-bleed panel hides the ASCII background; draw directly on the canvas (the '+Math.round(w*h/(960*720)*100)+'% stage plate is reserved for a pixel_tile_stage reveal) at '+n.loc.start.line);
+    }
+   }
    if(f.type==='Identifier'&&f.name==='drawQuadPlate'){
     const w=literalNumber(n.arguments[2]),h=literalNumber(n.arguments[3]);
     if(w!=null&&h!=null&&h>0&&w>h*titlePlate.maxWidthRatio)fail('TITLE_PLATE_WIDTH','Title plate '+w+'x'+h+' exceeds '+titlePlate.maxWidthRatio+':1 width limit');
@@ -98,9 +112,17 @@ function check(job,source,plan,mode='code'){
     const k=f.computed?f.property.value:f.property.name;
     if(['fillText','strokeText','measureText','fillRect','strokeRect','beginPath','lineTo','bezierCurveTo','arc','fill','stroke'].includes(k))fail('RAW_CANVAS','Use runtime wrappers instead of c.'+k+' at '+n.loc.start.line);
    }
+   if(job.three!==true&&f.type==='MemberExpression'&&!f.computed){
+    const rawCanvasMethods=['fillRect','strokeRect','fillText','strokeText','measureText','beginPath','moveTo','lineTo','bezierCurveTo','arcTo','clearRect','drawImage','putImageData','createImageData','createPattern','getContext'];
+    if(rawCanvasMethods.includes(f.property.name))fail('RAW_CANVAS','Use runtime primitives instead of raw canvas .'+f.property.name+' at '+n.loc.start.line);
+    if(f.property.name==='createElement'&&n.arguments[0]&&n.arguments[0].type==='Literal'&&n.arguments[0].value==='canvas')fail('RAW_CANVAS','Do not create offscreen canvases in 2D projects; use runtime primitives (job.three:true is reserved for the 3D plate) at '+n.loc.start.line);
+   }
    if(f.type==='Identifier'&&(approved.has(f.name)||reg.primitive.includes(f.name))&&!['S','ep','ease','out','mix','clamp','serifMetrics'].includes(f.name)){
     if(!(parents.get(n)||[]).some(p=>scopeNodes.has(p)))fail('UNSCOPED_DRAW',f.name+' must be inside element(id, callback)');
    }
+  }
+  if(job.three!==true&&n.type==='MemberExpression'&&!n.computed&&['fillStyle','strokeStyle','imageSmoothingEnabled','imageSmoothingQuality','globalAlpha','font'].includes(n.property.name)){
+   fail('RAW_CANVAS','Do not touch raw canvas state .'+n.property.name+' at '+n.loc.start.line);
   }
   if(n.type==='FunctionDeclaration'&&n.id&&reserved.has(n.id.name)&&n.id.name!=='drawContent')fail('SHADOW_RUNTIME','Do not redefine '+n.id.name);
   if(n.type==='VariableDeclarator'&&n.id.type==='Identifier'&&reserved.has(n.id.name))fail('SHADOW_RUNTIME','Do not redefine '+n.id.name);

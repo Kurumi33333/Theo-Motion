@@ -62,3 +62,22 @@ const longEn=check({...job,chapters:[{start:0,en:'X'.repeat(typeGate.maxCharsPer
 assert.equal(longEn.status,'BLOCK');assert(longEn.issues.some(i=>i.code==='TEXT_LINE_LENGTH'),'overlong chapter EN title must be blocked');
 assert.equal(check({...job,chapters:[{start:0,en:'X'.repeat(typeGate.maxCharsPerLine),zh:'标题',icon:null,wave:[0,0,0,0,1,0,0]}]},'',reuse,'plan').status,'PASS','chapter EN title at maxCharsPerLine must pass');
 console.log('PASS typography gate: min font size and text density');
+
+// Opaque stage panels: the canvas is the stage; beats 01-05 must not wrap the frame in an opaque
+// rect/clip container. The 844x476 plate is reserved for a pixel_tile_stage reveal element.
+const visual={elements:[{id:'v',role:'concept_visual',mode:'new',onboarding:'prototype-only',reason:'visual',dependencies:['text']}]};
+const platePlan={elements:[{id:'v',role:'pixel_tile_stage',mode:'new',onboarding:'prototype-only',reason:'plate reveal',dependencies:['text']}]};
+const panelSrc="function drawContent(t){const vx=58,vy=152,vw=844,vh=476;element('v',()=>{clip(vx,vy,vw,vh,()=>rect(vx,vy,vw,vh,paper),22);text('a',0,0,20)})}";
+const panel=check(job,panelSrc,visual);
+assert.equal(panel.status,'BLOCK');assert(panel.issues.some(i=>i.code==='OPAQUE_PANEL'),'opaque stage container must be blocked');
+assert.equal(check(job,panelSrc,platePlan).status,'REVIEW','pixel_tile_stage reveal plate must stay allowed');
+const veilSrc="function drawContent(t){const vx=58,vy=152,vw=844,vh=476;element('v',()=>{alpha(0.3,()=>rect(vx,vy,vw,vh,ink));text('a',0,0,20)})}";
+assert.equal(check(job,veilSrc,visual).status,'REVIEW','a low-alpha veil is not an opaque container');
+console.log('PASS opaque panel rule: direct-on-canvas by default, stage plate only for reveal');
+
+// Raw canvas bypass: 2D projects must use runtime primitives; offscreen canvas is reserved for job.three 3D plates.
+const rawCv="function drawContent(t){element('p',()=>{drawQuadPlate(0,0,100,50);const g=document.createElement('canvas').getContext('2d');g.fillStyle='rgb(1,2,3)';g.fillRect(0,0,2,2)})}";
+const rawRes=check(job,rawCv,reuse);
+assert.equal(rawRes.status,'BLOCK');assert(rawRes.issues.some(i=>i.code==='RAW_CANVAS'),'raw canvas in a 2D project must be blocked');
+assert.equal(check({...job,three:true},rawCv,reuse).status,'PASS','job.three 3D plates may bake textures with canvas');
+console.log('PASS raw canvas rule: 2D projects cannot bypass runtime primitives');

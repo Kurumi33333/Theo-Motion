@@ -2,18 +2,14 @@
 
 MotionKit consumes the same brand identity as https://status.theoryu.me. The website is the only source of truth; brand/theoryu.tokens.json is a generated snapshot.
 
-## Reference work is the practical authority
+## Reference work is the quality benchmark
 
-`examples/hd2d-texture-pipeline` (34.82 s, 6 chapters, WebGL / HD-2D) is the approved reference work. Its grammar is the default visual language for every new work:
+`examples/hd2d-texture-pipeline` (34.82 s, 6 chapters, WebGL / HD-2D) is the approved reference work: a production-quality sample and the quality benchmark every new work is reviewed against. It is NOT a structural template. Separate what transfers from what belongs to its topic:
 
-- **Arc**: six chapters at 0 / 3.22 / 13.02 / 18.72 / 23.02 / 24.67 s — hook → selection/draft → prompt input → style split → 3D relight → pipeline reveal.
-- **Layout**: 960×720 logical canvas, safe margin 48; stage viewport `58,152 844×476 r22`; closing lockup baseline 656; footer rule 677; header/plate chrome from the runtime.
-- **Type**: 19px floor; ladder 19–120px; English chapter titles uppercase italic, Chinese titles ≤ 5 chars.
-- **Color**: ultramarine depth canvas, cobalt plates, cyan accents, frost text; assets are content, not palette.
-- **Background**: one `ascii-deconstruct` field for the whole work, the reference wave poses per chapter.
-- **Reveal**: one fixed plate camera baked into six stages, wiped left-to-right by a 1.5px hairline scan, 19px+ stage chip, six progress pips, gentle closing push-in.
+- **Transferable visual grammar (every work)**: 960x720 logical canvas, safe margin 48; the canvas is the stage - elements draw directly on the canvas over the ASCII background, never inside an opaque full-bleed rect/clip container; an opaque plate is only for a beat that genuinely shows a full-frame image (the reference uses `58,152 844x476 r22` in its reveal beat); closing lockup baseline 656, footer rule 677; 19px floor and the brand type ladder; four-pigment roles with ultramarine `depth` canvas, cobalt plates, cyan accents, frost text; one background preset per work chosen from the catalog; stepped type + spring spatial motion; restraint (one closing lockup, no filler captions, no micro annotations); at least one full-screen subject + oversized hero-type highlight shot.
+- **Not transferable (that work's own choices)**: its 6 chapters, 34.82 s and chapter starts; its chapter names and beat functions (gacha, prompt input, style split, 3D relight); `promptInput` / `dotWave` usage; the 3D-icon highlight shots; the six-stage tile-pipeline reveal with its scanline/pips; its assets and vendor. Another topic may reuse a component only when `whenToUse` matches its own subject.
 
-`docs/reference-work.md` is the executable specification; `examples/hd2d-texture-pipeline/reference-work.json` and `scripts/test_example_reference.cjs` keep the baseline locked; `templates/` is its minimal starter. A new work must match this grammar (six-axis consistency ≥ 90%) before introducing anything new; the rules below apply on top of it.
+`docs/reference-work.md` is the executable standard; `examples/hd2d-texture-pipeline/reference-work.json` and `scripts/test_example_reference.cjs` lock that example's own baseline; `templates/` is a neutral, topic-agnostic starter (3 chapters, 9.6 s) that carries the shared grammar and is tested not to clone the reference arc. Do not copy the example project to start a new work.
 
 | Layer | Contract |
 |---|---|
@@ -23,8 +19,8 @@ MotionKit consumes the same brand identity as https://status.theoryu.me. The web
 | Layout | Website editorial scale, page grid and whitespace. |
 | Geometry | IQD independent quadrilaterals; each moving layer has four vertices and its own shape. |
 | Background | Exactly one background preset per work (default `ascii-deconstruct`); never mixed or switched mid-loop. |
-| Reference | Match `examples/hd2d-texture-pipeline` on arc, layout, typography, color, motion and reveal grammar before adding anything new (see [reference-work.md](reference-work.md)). |
-| 3D / WebGL | Only through project-local `job.vendor` (three.js r147 UMD + GLTFLoader, MIT); original assets stay byte-identical; fixed plate camera, six baked stages; no GLB props or free camera in the reveal. |
+| Reference | Use `examples/hd2d-texture-pipeline` as the quality benchmark (hierarchy, restraint, semantic motion, layout discipline); never copy its chapter arc, timings or topic components (see [reference-work.md](reference-work.md)). |
+| 3D / WebGL | Only through project-local `job.vendor` (three.js r147 UMD + GLTFLoader, MIT); original assets stay byte-identical; fixed plate camera and baked stages (stage count follows the work's pipeline); no GLB props or free camera in the reveal. |
 | ASCII | Dense 192×104 3D glyph field (ASCII 3D / DECK): gather/scatter, dolly, fan; spring-driven spatial channels; low density, off-composition or hard cuts are BLOCK. |
 | Icons | Solid semantic glyphs inside reusable IQD badges. |
 | Motion | Website rhythm/easing; stepped type exposure; continuous spatial motion. |

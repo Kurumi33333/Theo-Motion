@@ -1,16 +1,13 @@
 {
   "title": "New concept",
-  "series": "CONCEPT / STUDY 01",
+  "series": "CONCEPT / 01",
   "style": "geometry-plates",
-  "duration": 34.82,
+  "duration": 9.6,
   "background": "ascii-deconstruct",
   "hideHeaderZh": true,
   "chapters": [
-    { "start": 0.0, "en": "FINAL RESULT", "zh": "成果封面", "icon": "result", "wave": [670, 350, -12, 145, 1.12, 60, 0], "background": "ascii-deconstruct" },
-    { "start": 3.22, "en": "MASTER DRAFT", "zh": "抽卡定稿", "icon": "nano-banana", "wave": [480, 465, 83, 100, 1.15, 83, 0], "background": "ascii-deconstruct" },
-    { "start": 13.02, "en": "PROMPT INPUT", "zh": "输入指令", "icon": "generate", "wave": [488, 360, 3, 64, 1.06, 65, 0], "background": "ascii-deconstruct" },
-    { "start": 18.72, "en": "STYLE SPLIT", "zh": "风格裂变", "icon": "split", "wave": [650, 338, -386, 120, 1.13, 65, 0], "background": "ascii-deconstruct" },
-    { "start": 23.02, "en": "3D RELIGHT", "zh": "法线打光", "icon": "spatial", "wave": [480, 478, -270, 55, 1.12, 87, 0], "background": "ascii-deconstruct" },
-    { "start": 24.67, "en": "PIPELINE REVEAL", "zh": "管线展示", "icon": "result", "wave": [610, 390, 42, 118, 1.1, 72, 0], "background": "ascii-deconstruct" }
+    { "start": 0.0, "en": "THE RESULT", "zh": "核心概念", "icon": "result", "wave": [480, 360, -8, 126, 1.1, 60, 0], "background": "ascii-deconstruct" },
+    { "start": 3.2, "en": "HOW IT WORKS", "zh": "原理拆解", "icon": "sequence", "wave": [500, 380, 20, 110, 1.06, 60, 0], "background": "ascii-deconstruct" },
+    { "start": 7.2, "en": "TAKEAWAY", "zh": "一句话", "icon": "focus", "wave": [480, 350, 0, 118, 1.08, 60, 0], "background": "ascii-deconstruct" }
   ]
 }

@@ -4,7 +4,7 @@
 
 # Theo-Motion
 
-**Agent-native Motion Design System (`v1.34.0`)**
+**Agent-native Motion Design System (`v1.37.0`)**
 
 **theoryu. motion — One visual identity. Any concept.**
 
@@ -29,17 +29,17 @@
 | **Typography** | 统一 `brand/fonts/` 与 `brand/fonts.json`，构建期转 `SERIF_ART` 矢量轮廓，零系统字体回退 |
 | **IQD Title Plates** | `editorial` / `ribbon` / `split` 三组独立四边形构成，凸性与层间距自动校验 |
 | **Motion System** | 唯一 `spring` 物理曲线、12 FPS 离散文字姿态、100% 确定性时间轴 |
-| **Reference Work** | `examples/hd2d-texture-pipeline`（34.82s · 6 章 · 6 阶段揭幕）为视觉、工程与 QA 的唯一基线，字节级锁定并由 `test_example_reference` 守护 |
+| **Reference Work** | `examples/hd2d-texture-pipeline`（34.82s · 6 章 · 6 阶段揭幕）是质量标尺与样例，自身基线字节级锁定（`test_example_reference`）；新作品只继承可迁移视觉语法 |
 | **Gate & Render** | `gate.cjs` 规划/代码双门禁 + `render.py` 确定性帧校验与 `MP4` 导出 |
 
 ## 参考作品（Reference Work）
 
-[`examples/hd2d-texture-pipeline`](examples/hd2d-texture-pipeline/) 是本系统的权威参考成品：34.82s、6 章、6 阶段管线揭幕的 HD-2D 像素地面贴图管线演示。所有规范、版式、字体、色彩与门禁标准均以它为准——新作品需与之保持**六轴一致（章节弧线、时间轴、版面网格、字体阶梯、色彩与材质、揭幕结构）≥ 90%**。
+[`examples/hd2d-texture-pipeline`](examples/hd2d-texture-pipeline/) 是本系统的权威参考成品：34.82s、6 章、6 阶段管线揭幕的 HD-2D 像素地面贴图管线演示。它是**质量标尺与样例**，不是结构模板：可迁移的是版面网格、字阶、色彩角色、动效语法与直接画在背景上；它的章节数、时间轴、章节名、组件、六阶段揭幕与资产只属于它的题材。
 
 - 标准全文：[docs/reference-work.md](docs/reference-work.md)
 - 机器基线：[examples/hd2d-texture-pipeline/reference-work.json](examples/hd2d-texture-pipeline/reference-work.json)
 - 资产全部逐字节锁定（10 张原贴图 + 3 个 GLB + three.js r147 UMD / GLTFLoader），`scripts/test_example_reference.cjs` 每次 `npm test` 逐项校验
-- 风格模板：[templates/](templates/) 已改写为参考作品的 6 章骨架与最小 3D 板块起点
+- 起手模板：[templates/](templates/) 已改为中性起手式（3 章 9.6s、直接画在背景上、字号层级 + 弹簧入退 + 收尾基线），不含参考作品的章节、时间轴、组件或揭幕
 
 ## 视觉语言
 

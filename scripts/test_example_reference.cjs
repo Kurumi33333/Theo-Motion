@@ -1,7 +1,9 @@
-// Reference work contract gate: the flagship example is the production baseline for visual language,
-// engineering shape and QA. `examples/hd2d-texture-pipeline/reference-work.json` records the approved
-// values; this test fails when the example source, assets, vendor bundle, timeline, layout, reveal
-// stages or the starter template drift from that baseline. Runs in `npm test`.
+// Reference work contract gate: the flagship example is the quality benchmark sample and its OWN
+// contract is locked here. `examples/hd2d-texture-pipeline/reference-work.json` records the approved
+// values; this test fails when the example source, assets, vendor bundle, timeline, layout or reveal
+// stages drift from that baseline. The starter template is checked separately as a topic-neutral
+// project that carries the shared visual grammar and must NOT clone the reference structure.
+// Runs in `npm test`.
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -30,12 +32,40 @@ for (let i = 0; i < ref.chapters.length; i++) {
 }
 assert.equal(job.chapters[job.chapters.length - 1].start, ref.reveal.uiStart, "reveal chapter must start at reveal.uiStart");
 
-// 2. Starter template keeps the reference arc (duration + chapter cadence).
+// 2. Starter template is neutral: shared grammar only, never a clone of the reference structure.
 const tplJob = JSON.parse(fs.readFileSync(path.join(root, "templates/job.json"), "utf8"));
-assert.equal(tplJob.duration, ref.duration, "templates/job.json duration must equal the reference work");
-assert.deepEqual(tplJob.chapters.map(c => c.start), ref.chapters.map(c => c.start), "templates/job.json chapter starts must equal the reference arc");
-assert.equal(tplJob.background, ref.background, "templates/job.json must use the reference background");
-assert.equal(tplJob.style, ref.style, "templates/job.json must use the reference style profile");
+const tplContent = fs.readFileSync(path.join(root, "templates/content.js"), "utf8");
+const tplPlan = JSON.parse(fs.readFileSync(path.join(root, "templates/component-plan.json"), "utf8"));
+const tplGate = require("./gate.cjs").check(tplJob, tplContent, tplPlan, "code");
+assert.notEqual(tplGate.status, "BLOCK", "starter template must not be blocked by the code gate: " + JSON.stringify(tplGate.issues));
+assert.equal(tplGate.issues.length, 0, "starter template must pass the code gate with zero issues");
+assert.equal(tplJob.hideHeaderZh, true, "starter template must hide the duplicate header title plate so per-frame text stays inside budget");
+assert.equal(tplJob.style, ref.style, "starter template must use the geometry-plates style profile");
+// Anti-convergence guards: the template must not mirror the reference's topic structure.
+assert.notEqual(tplJob.duration, ref.duration, "starter template must not reuse the reference duration");
+assert.notEqual(tplJob.chapters.length, ref.chapters.length, "starter template must not copy the reference chapter count");
+assert.notDeepEqual(tplJob.chapters.map(c => c.start), ref.chapters.map(c => c.start), "starter template must not copy the reference chapter cadence");
+assert.notEqual(tplContent, source, "starter template must not be a copy of the reference content");
+assert(!/promptInput|dotWave|swatches|pillessTag/.test(tplContent), "starter template must not pre-wire topic-specific reference components");
+assert(!/h2d|tile_stage|REVEAL_WIPES|STAGE_LABELS|bakeRevealLayers/.test(tplContent), "starter template must not carry the reference's reveal machinery");
+assert(tplContent.includes("function drawContent(t)"), "starter template must expose drawContent(t)");
+assert(tplContent.includes("element('subject'") && tplContent.includes("element('caption'"), "starter template must scope its visual and typography elements");
+assert(tplPlan.elements.some(e => e.id === "subject" && e.mode === "new" && e.onboarding === "prototype-only"), "starter template must declare its local subject as prototype-only");
+// Shared visual grammar the template must demonstrate.
+const tplHero = [...tplContent.matchAll(/text\([^\n]*?,\s*(\d{2,3})\s*,\s*(?:aqua|paper)\b/g)].map(m => Number(m[1])).filter(n => n >= 100);
+assert(tplHero.length >= 1, "starter template must carry an oversized hero word (100px+)");
+assert(tplContent.includes("limitedSpring(") && tplContent.includes("S(t,"), "starter template must animate entrances/exits (spring + eased steps)");
+assert(/text\('[^']*',\s*480,\s*656,\s*30,/.test(tplContent), "starter template must keep a single closing lockup on baseline y=656 at 30px");
+assert(!/getContext\(|createElement\(\s*['"]canvas['"]\s*\)|fillRect\(|fillText\(|drawImage\(/.test(tplContent), "starter template must not call raw canvas APIs");
+// Build + render check for the template is run by scripts/test_example_reference.cjs? No: it is
+// kept out of npm test (needs Chromium); verify it manually with build.py + render.py --check-only:
+//   python scripts/build.py templates --out output/probe/template.html
+//   python scripts/render.py output/probe/template.html --out output/probe/template.mp4 --check-only
+// The reference uses the opaque 58,152 844x476 plate ONLY in the beat 06 reveal, never as a hook container.
+const plateBeat = source.indexOf("if (t >= 26.05)");
+const plateDecl = source.indexOf("const vx = 58, vy = 152, vw = 844, vh = 476, vr = 22;");
+assert(plateBeat > 0 && plateDecl > plateBeat, "reference opaque stage plate must stay inside the beat 06 reveal branch");
+assert(!source.includes("rect(vx, vy, vw, vh"), "reference beats 01-05 must draw directly on the canvas, not paint an opaque stage panel");
 
 // 3. Source anchors: timeline wrapper, layout, reveal stages/labels/wipes/pips, material pipeline rules.
 for (const anchor of ref.contentAnchors) {

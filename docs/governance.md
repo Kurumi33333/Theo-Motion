@@ -1,8 +1,8 @@
 # Component governance
 
-## Reference work is the baseline
+## Reference work is the quality benchmark
 
-`examples/hd2d-texture-pipeline/` (34.82 s, 6 chapters, WebGL / HD-2D) is the production baseline for every new work. Its contract is machine-checked: `examples/hd2d-texture-pipeline/reference-work.json` records the approved timeline, chapter titles, layout, reveal stages/labels/wipes/pips, content anchors, asset hashes and vendor hashes; `scripts/test_example_reference.cjs` (part of `npm test`) fails on any drift, including when `templates/job.json` leaves the reference arc. `docs/reference-work.md` is the human-readable standard. New projects start from `templates/` (the reference skeleton) or copy the example; visual, structural and QA changes go to the reference work first, then through `npm run relock && npm run build:preview && npm test`. The old 2D hd2d example is discarded — do not restore it.
+`examples/hd2d-texture-pipeline/` (34.82 s, 6 chapters, WebGL / HD-2D) is the quality benchmark sample every new work is reviewed against - not a structural template. Its own contract is machine-checked: `examples/hd2d-texture-pipeline/reference-work.json` records the approved timeline, chapter titles, layout, reveal stages/labels/wipes/pips, content anchors, asset hashes and vendor hashes; `scripts/test_example_reference.cjs` (part of `npm test`) fails on drift in the example, and separately checks the neutral starter template (it must pass the gate and must not clone the reference arc, chapter count or topic components). `docs/reference-work.md` separates the transferable grammar from the reference's topic choices. New projects start from `templates/` (the neutral starter) or their own project - never by copying the example. Shared visual, structural and QA changes go to the reference work first, then through `npm run relock && npm run build:preview && npm test`. The old 2D hd2d example is discarded - do not restore it. Use a registered component only when the topic matches its `whenToUse` (e.g. no prompt input means no `prompt_input`).
 
 ## Reference work updates
 
