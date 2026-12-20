@@ -537,7 +537,7 @@ function poly(points,col){c.fillStyle=col;c.beginPath();points.forEach(([x,y],i)
 function line(x,y,X,Y,col=dim,w=1){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()}
 function circ(x,y,r,col,stroke=false,w=1){c.beginPath();c.arc(x,y,r,0,Math.PI*2);if(stroke){c.strokeStyle=col;c.lineWidth=w;c.stroke()}else{c.fillStyle=col;c.fill()}}
 function alpha(a,fn){if(a<=.001)return;c.save();c.globalAlpha*=clamp(a);fn();c.restore()}
-function clip(x,y,w,h,fn){c.save();c.beginPath();c.rect(x,y,w,h);c.clip();fn();c.restore()}
+function clip(x,y,w,h,fn,r=0){c.save();c.beginPath();if(r>0){const k=Math.min(r,w*0.5,h*0.5);c.moveTo(x+k,y);c.arcTo(x+w,y,x+w,y+h,k);c.arcTo(x+w,y+h,x,y+h,k);c.arcTo(x,y+h,x,y,k);c.arcTo(x,y,x+w,y,k);c.closePath()}else c.rect(x,y,w,h);c.clip();fn();c.restore()}
 function text(s,x,y,size,col=paper,weight=700,align='left',serif=true){c.fillStyle=col;serifDraw(s,x,y,size,{weight,align})}
 function en(s,x,y,size,col=paper,align='left'){c.fillStyle=col;serifDraw(s,x,y,size,{weight:700,align,italic:true})}
 function small(s,x,y,col=dim,align='left'){text(s,x,y,19,col,500,align)}
@@ -2703,15 +2703,15 @@ const ASCII3D = (() => {
 
   // Card pose in the deck's local frame (before the rigid group move): the
   // single evaluator behind addDeck, probe and the self-check gate.
-  function poseOf(t, i) {
-    const S = STEPS[i];
+  function poseOf(t, i, stepsArr = STEPS) {
+    const S = stepsArr[i];
     return [
-      FAN[i].x + springSeq(t, S.x.list, S.x.w, S.x.damp),
-      FAN[i].y + springSeq(t, S.y.list, S.y.w, S.y.damp),
-      FAN[i].z + springSeq(t, S.z.list, S.z.w, S.z.damp),
-      FAN[i].roll + springSeq(t, S.roll.list, S.roll.w, S.roll.damp),
-      FAN[i].yaw + springSeq(t, S.yaw.list, S.yaw.w, S.yaw.damp),
-      FAN[i].pitch + springSeq(t, S.pitch.list, S.pitch.w, S.pitch.damp)
+      (S.x.base ?? FAN[i].x) + springSeq(t, S.x.list, S.x.w, S.x.damp),
+      (S.y.base ?? FAN[i].y) + springSeq(t, S.y.list, S.y.w, S.y.damp),
+      (S.z.base ?? FAN[i].z) + springSeq(t, S.z.list, S.z.w, S.z.damp),
+      (S.roll.base ?? FAN[i].roll) + springSeq(t, S.roll.list, S.roll.w, S.roll.damp),
+      (S.yaw.base ?? FAN[i].yaw) + springSeq(t, S.yaw.list, S.yaw.w, S.yaw.damp),
+      (S.pitch.base ?? FAN[i].pitch) + springSeq(t, S.pitch.list, S.pitch.w, S.pitch.damp)
     ];
   }
   // Local-frame OBB corners of every card at t. The group move is a rigid
@@ -2730,10 +2730,14 @@ const ASCII3D = (() => {
     return boxes;
   }
 
-  function addDeck(t, sc, yaw, pitch, roll, gx, gy) {
+  function addDeck(t, sc, yaw, pitch, roll, gx, gy, stepsArr = STEPS, breatheT = -1) {
     probePose.length = 0;
     for (let i = 0; i < NC; i++) {
-      const [px, py, pz, cr, cy, cp] = poseOf(t, i);
+      let [px, py, pz, cr, cy, cp] = poseOf(t, i, stepsArr);
+      if (breatheT >= 0) {
+        py += 0.012 * sin(breatheT * 0.85 + i * 0.7);
+        cr += 0.008 * sin(breatheT * 0.68 + i * 0.9);
+      }
       probePose.push([px, py, pz, cr, cy, cp]);
 
       for (let k = 0; k < 8; k++) {
@@ -2848,8 +2852,9 @@ const ASCII3D = (() => {
   // that pins every glyph advance to one cell. One fillText per run instead of
   // one per cell keeps 192×104 at a few ms per frame even on software canvas.
   const runs = [];
-  function drawGrid() {
+  function drawGrid(bgFocus = 1) {
     const C = TOKENS.colors;
+    const f = clamp(bgFocus, 0, 1);
     const cw = W / COLS, ch = H / ROWS;
     rect(0, 0, W, H, C.depth);
     const g = c.createLinearGradient(0, 0, W, H);
@@ -2876,7 +2881,14 @@ const ASCII3D = (() => {
 
     const fontSize = min(ch * 1.14, cw * 1.60);
     const palette = [C.cobaltStrong, C.edgeBlue, C.aqua, C.paper];
-    const palpha = [0.70, 0.80, 0.80, 0.90];
+    const palpha = [
+      0.24 + 0.46 * f,
+      0.28 + 0.52 * f,
+      0.30 + 0.50 * f,
+      0.28 + 0.62 * f
+    ];
+    const shAlpha = 0.18 + 0.44 * f;
+    const hlAlpha = 0.015 + 0.145 * f;
     c.save();
     c.font = '700 ' + fontSize + 'px "Cascadia Code", "Consolas", "DejaVu Sans Mono", monospace';
     c.textAlign = "left"; c.textBaseline = "middle";
@@ -2886,9 +2898,9 @@ const ASCII3D = (() => {
     if (spaced) c.letterSpacing = ls.toFixed(3) + "px";
     const ox = spaced ? (cw - adv) / 2 : 0;
     if (spaced) {
-      const led = 0.62, shx = 0.9, shy = 1.0, hlx = 0.45, hly = 0.55;
+      const shx = 0.9, shy = 1.0, hlx = 0.45, hly = 0.55;
       // soft shadow first (same layer for every tone)
-      c.globalAlpha = led; c.fillStyle = C.inkShadow;
+      c.globalAlpha = shAlpha; c.fillStyle = C.inkShadow;
       for (let i = 0; i < runs.length; i++) {
         const run = runs[i];
         c.fillText(run.str, run.q0 * cw + ox + shx, (run.r + 0.5) * ch + shy);
@@ -2898,7 +2910,7 @@ const ASCII3D = (() => {
         c.globalAlpha = palpha[run.tone]; c.fillStyle = palette[run.tone];
         c.fillText(run.str, run.q0 * cw + ox, (run.r + 0.5) * ch);
       }
-      c.globalAlpha = 0.16; c.fillStyle = C.paper;
+      c.globalAlpha = hlAlpha; c.fillStyle = C.paper;
       for (let i = 0; i < runs.length; i++) {
         const run = runs[i];
         if (run.tone !== 3) continue;
@@ -2909,40 +2921,159 @@ const ASCII3D = (() => {
       c.textAlign = "center";
       for (let i = 0; i < runs.length; i++) {
         const run = runs[i], y = (run.r + 0.5) * ch;
-        c.globalAlpha = 0.62; c.fillStyle = C.inkShadow;
+        c.globalAlpha = shAlpha; c.fillStyle = C.inkShadow;
         for (let k = 0; k < run.str.length; k++) c.fillText(run.str[k], (run.q0 + k + 0.5) * cw + 0.9, y + 1.0);
         c.globalAlpha = palpha[run.tone]; c.fillStyle = palette[run.tone];
         for (let k = 0; k < run.str.length; k++) c.fillText(run.str[k], (run.q0 + k + 0.5) * cw, y);
         if (run.tone === 3) {
-          c.globalAlpha = 0.16; c.fillStyle = C.paper;
+          c.globalAlpha = hlAlpha; c.fillStyle = C.paper;
           for (let k = 0; k < run.str.length; k++) c.fillText(run.str[k], (run.q0 + k + 0.5) * cw - 0.45, y - 0.55);
         }
       }
     }
     c.restore();
+
+  }
+
+  // ---------- chapter-timed spring schedule (same curves, same speeds) ----------
+  // Reuses the exact cardistry spring sequences (WIND, POSE_W/Z, FLIP_W/Z, BODY_W/Z,
+  // ROLL_W/Z, ZOOM_W/Z, CAM_W/Z, ZIP_ORDER, SCAT_OUT, UNFLIP_LEAD, SLIDE_LEAD),
+  // triggered ONLY at chapter boundaries T[1..5] instead of the fixed 12s loop times.
+  let chCacheKey = "", chTrack = null;
+  function buildChapterTrack(times) {
+    const key = times.join(",");
+    if (key === chCacheKey && chTrack) return chTrack;
+    const t0 = 0.08; // opening spawn / fan-out beat
+    const t1 = times[1] ?? 4.2;
+    const t2 = times[2] ?? 8.6;
+    const t3 = times[3] ?? 13.4;
+    const t4 = times[4] ?? 18.0;
+    const t5 = times[5] ?? 22.6;
+    const tR = t4 + 0.50;
+    // Opening rest state before t0: compact folded stack slightly low & back
+    const init = { gx: -1.45, gy: -0.58, zoom: 0.58, roll: -0.22, yaw: -0.82, pitch: 0.34, cam: [0.32, 0.06, 6.75] };
+    const seqOpen = (v0, keys) => {
+      const steps = []; let prev = v0;
+      for (let i = 0; i < keys.length; i++) {
+        const tt = keys[i][0], vv = keys[i][1], d = vv - prev;
+        if (abs(d) > 1e-9) {
+          if (i > 0) steps.push([tt - WIND_T, -WIND * d]);
+          steps.push([tt, i > 0 ? (1 + WIND) * d : d]);
+        }
+        prev = vv;
+      }
+      return steps;
+    };
+    const seqVecOpen = (v0, keys) => {
+      const steps = []; let px = v0[0], py = v0[1], pz = v0[2];
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i], dx = k[1] - px, dy = k[2] - py, dz = k[3] - pz;
+        if (abs(dx) + abs(dy) + abs(dz) > 1e-9) {
+          if (i > 0) steps.push([k[0] - WIND_T, -WIND * dx, -WIND * dy, -WIND * dz]);
+          const m = i > 0 ? (1 + WIND) : 1;
+          steps.push([k[0], m * dx, m * dy, m * dz]);
+        }
+        px = k[1]; py = k[2]; pz = k[3];
+      }
+      return steps;
+    };
+    const gx = seqOpen(init.gx, [[t0, GX0], [t1, -0.24], [t2, -0.52], [t3, -0.58], [tR, -0.24], [t5, GX0]]);
+    const gy = seqOpen(init.gy, [[t0, GY0], [t1, 0.14], [t2, 0.22], [t3, 0.06], [tR, 0.14], [t5, GY0]]);
+    const zoom = seqOpen(init.zoom, [[t0, ZOOM0], [t1, 1.56], [t2, 1.68], [t3, 1.18], [tR, 1.56], [t5, ZOOM0]]);
+    const roll = seqOpen(init.roll, [[t0, ROLL0], [t1, -0.04], [t2, 0.10], [t3, -0.22], [tR, 0.00], [t5, ROLL0]]);
+    const yaw = seqOpen(init.yaw, [[t0, YAW0], [t1, -0.26], [t2, 1.08], [t3, 0.20], [tR, -0.14], [t5, YAW0]]);
+    const pitch = seqOpen(init.pitch, [[t0, PITCH0], [t1, 0.18], [t2, -0.28], [t3, 0.20], [tR, 0.10], [t5, PITCH0]]);
+    const cam = seqVecOpen(init.cam, [
+      [t0, CAM0[0], CAM0[1], CAM0[2]],
+      [t1, 0.48, 0.38, 4.76],
+      [t2, -0.82, 0.28, 4.26],
+      [t3, 0.62, 0.20, 6.38],
+      [tR, 0.24, 0.28, 4.80],
+      [t5, CAM0[0], CAM0[1], CAM0[2]]
+    ]);
+    const cardSteps = [];
+    for (let i = 0; i < NC; i++) {
+      const zOrd = ZIP_ORDER[i], rzOrd = 2 - ZIP_ORDER[i];
+      const tInit = t0 + i * 0.050;
+      const tG = t1 + zOrd * 0.055;
+      const tSP = t2 + abs(i - MID) * 0.042;
+      const tS = t3 + i * 0.055;
+      const tS2 = tS + SCAT_OUT;
+      const tU = t4 - UNFLIP_LEAD + i * 0.028;
+      const tH = t4 + SLIDE_LEAD + rzOrd * 0.050;
+      const tO = t5 + i * 0.050;
+      const st = {};
+      for (const k of KEYS) {
+        const A = FAN[i][k], B = STACK[i][k], SP = SPLIT_POSE[i][k], C = SCAT[i][k];
+        const flipKey = k === "yaw" || k === "pitch";
+        const depthKey = k === "z";
+        // Start from STACK at t=0, fan out immediately at tInit -> A, then follow chapters
+        const seq = [
+          [tInit, A],
+          [tG, B],
+          [tSP, SP],
+          flipKey || depthKey ? [tS2, C] : [tS, C],
+          flipKey || depthKey ? [tU, B] : [tH, B],
+          [tO, A]
+        ];
+        const steps = []; let prev = B;
+        const wind = flipKey || depthKey ? 0 : WIND;
+        for (let s = 0; s < seq.length; s++) {
+          const d = seq[s][1] - prev;
+          if (abs(d) > 1e-9) {
+            if (wind && s > 0) steps.push([seq[s][0] - WIND_T, -wind * d]);
+            steps.push([seq[s][0], (wind && s > 0 ? 1 + wind : 1) * d]);
+          }
+          prev = seq[s][1];
+        }
+        const quick = flipKey || depthKey;
+        st[k] = { list: steps, w: quick ? FLIP_W : POSE_W, damp: quick ? FLIP_Z : POSE_Z, base: B };
+      }
+      cardSteps.push(st);
+    }
+    chCacheKey = key;
+    chTrack = { init, gx, gy, zoom, roll, yaw, pitch, cam, cardSteps };
+    return chTrack;
   }
 
   // ---------- scene director ----------
   const camOff = [0, 0, 0];
-  function frameAt(t) {
-    const yaw = YAW0 + springSeq(t, YAW_STEPS, BODY_W, BODY_Z);
-    const pitch = PITCH0 + springSeq(t, PITCH_STEPS, BODY_W, BODY_Z);
-    const roll = ROLL0 + springSeq(t, GROLL_STEPS, ROLL_W, ROLL_Z);
-    const sc = ZOOM0 + springSeq(t, ZOOM_STEPS, ZOOM_W, ZOOM_Z);
-    const gx = GX0 + springSeq(t, GX_STEPS, BODY_W, BODY_Z);
-    const gy = GY0 + springSeq(t, GY_STEPS, BODY_W, BODY_Z);
-    springVec(t, CAM_STEPS, CAM_W, CAM_Z, camOff);
-    const cx = CAM0[0] + camOff[0], cy = CAM0[1] + camOff[1], cz = CAM0[2] + camOff[2];
+  function frameAt(t, chapterMode = false, rawT = t) {
+    const useChapters = chapterMode && typeof T !== "undefined" && T.length > 1;
+    const tr = useChapters ? buildChapterTrack(T) : null;
+    const evT = useChapters ? rawT : t;
+    let yaw = (tr ? tr.init.yaw : YAW0) + springSeq(evT, tr ? tr.yaw : YAW_STEPS, BODY_W, BODY_Z);
+    let pitch = (tr ? tr.init.pitch : PITCH0) + springSeq(evT, tr ? tr.pitch : PITCH_STEPS, BODY_W, BODY_Z);
+    let roll = (tr ? tr.init.roll : ROLL0) + springSeq(evT, tr ? tr.roll : GROLL_STEPS, ROLL_W, ROLL_Z);
+    const sc = (tr ? tr.init.zoom : ZOOM0) + springSeq(evT, tr ? tr.zoom : ZOOM_STEPS, ZOOM_W, ZOOM_Z);
+    let gx = (tr ? tr.init.gx : GX0) + springSeq(evT, tr ? tr.gx : GX_STEPS, BODY_W, BODY_Z);
+    let gy = (tr ? tr.init.gy : GY0) + springSeq(evT, tr ? tr.gy : GY_STEPS, BODY_W, BODY_Z);
+    springVec(evT, tr ? tr.cam : CAM_STEPS, CAM_W, CAM_Z, camOff);
+    const c0 = tr ? tr.init.cam : CAM0;
+    let cx = c0[0] + camOff[0], cy = c0[1] + camOff[1], cz = c0[2] + camOff[2];
+    if (useChapters) {
+      // Gentle idle breathing between chapter cuts
+      gx    += 0.022 * sin(rawT * 0.72);
+      gy    += 0.020 * sin(rawT * 0.60 + 0.6);
+      yaw   += 0.032 * sin(rawT * 0.54 + 0.2);
+      pitch += 0.020 * sin(rawT * 0.48 + 1.1);
+      cz    += 0.09  * sin(rawT * 0.46);
+    }
     setCam([cx, cy, cz], [0, 0, 0], 38);
     zb.fill(Infinity); ptb.fill(0); pfb.fill(0);
     triCount = 0;
-    addDeck(t, sc, yaw, pitch, roll, gx, gy);
+    addDeck(evT, sc, yaw, pitch, roll, gx, gy, tr ? tr.cardSteps : STEPS, useChapters ? rawT : -1);
     buildGrid();
     last.cam[0] = cx; last.cam[1] = cy; last.cam[2] = cz;
     last.gx = gx; last.gy = gy; last.zoom = sc; last.roll = roll; last.yaw = yaw; last.pitch = pitch;
-    return t;
+    return evT;
   }
-  function draw(t) { frameAt(((t % LOOP) + LOOP) % LOOP); drawGrid(); }
+  function draw(t) {
+    const inVideo = typeof T !== "undefined" && Array.isArray(T) && T.length > 1;
+    frameAt(((t % LOOP) + LOOP) % LOOP, inVideo, t);
+    // In video mode, keep the 3D card deck permanently recessed (low presence) so foreground stays dominant.
+    drawGrid(inVideo ? 0 : 1);
+  }
   function grid(t) {
     const lt = ((t % LOOP) + LOOP) % LOOP;
     frameAt(lt);
@@ -3196,8 +3327,24 @@ function header(t){const i=chapterAt(t),ch=JOB.chapters[i],age=t-T[i],exit=i===J
  text(String(i+1).padStart(2,'0'),47,46,19,aqua,800);
  const left=44;const available=710;let size=Math.min(ch.titleSize||65,65*available/Math.max(1,serifMetrics(ch.en,65,700).width));
  steppedEn(ch.en,left,113,size,paper,age,exit);
- if(JOB.style==='geometry-plates')plateCN(ch.zh,50,159,32,age-PLATE_ENTRANCE.delay,exit);else steppedCN(ch.zh,50,159,32,age-.12,exit);
- if(g>=1&&ch.icon!==null&&ch.icon!==undefined){let shift=exit>=0?Math.floor(exit*TOKENS.motion.typeFPS)*13:[0,12,-5,2,0][Math.min(g,4)];let xx=780;semantic(ch.icon,xx+shift,63,51)}
+ if(!JOB.hideHeaderZh){if(JOB.style==='geometry-plates')plateCN(ch.zh,50,159,32,age-PLATE_ENTRANCE.delay,exit);else steppedCN(ch.zh,50,159,32,age-.12,exit);}
+ if(ch.icon!==null&&ch.icon!==undefined){
+  const iconAge=age-0.06;
+  if(iconAge>=0){
+   const ps=TOKENS.motion.promptSpring||{stiffness:320,damping:18.5,mass:0.65};
+   const outDur=4/TOKENS.motion.typeFPS;
+   const uOut=exit>=0?ease(clamp(exit/outDur)):0;
+   const scIn=Math.max(0,springResponse(iconAge,ps.stiffness,ps.damping,ps.mass));
+   const sc=scIn*mix(1,0.35,uOut);
+   const ia=clamp(iconAge/0.11)*(1-uOut);
+   if(ia>0.005&&sc>0.01){
+    const xx=780,yy=63,sz=51,cx=xx+sz*0.5,cy=yy+sz*0.5;
+    c.save();c.translate(cx,cy);c.scale(sc,sc);c.translate(-cx,-cy);
+    alpha(ia,()=>semantic(ch.icon,xx,yy,sz));
+    c.restore();
+   }
+  }
+ }
 }
 function background(t){const mode=brandBackgroundMode(JOB);brandBackground(t,mode,chapterAt(t),JOB.chapters.map(ch=>ch.wave));rect(0,677,W,43,TOKENS.colors.stage);line(48,677,912,677,TOKENS.colors.footerLine,1);line(48,677,48+864*clamp(t/D),677,aqua,2);small(JOB.series||'THEORYU / MOTION',48,705,dim)}
 // Continuous object track. A whole track belongs to one persistent visual object, not to pages.
@@ -3317,13 +3464,13 @@ const PROMPT_INPUT_PALETTE = Object.freeze({
 // pure-black obsidian surface, continuous circle -> iOS squircle capsule morph,
 // bottom-anchored upward growth, blue-dominant 4-color sparkle & rim bloom,
 // underdamped spring overshoot via tokens.motion.promptSpring and the shared springResponse().
-function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一个草地的变体。',model='Nano Banana 3',refLabel='母版_土地.png',showRef=true,loop=4.6,seed=7}={}){
+function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一个草地的变体。',model='Nano Banana 3',refLabel='母版_土地.png',refImage=null,showRef=true,loop=4.6,seed=7}={}){
  const PAL=PROMPT_INPUT_PALETTE;
  const spToken=TOKENS.motion.promptSpring;
  const sp=(dt)=>springResponse(Math.max(0,dt),spToken.stiffness,spToken.damping,spToken.mass);
  const inv=(u,a,b)=>clamp((u-a)/(b-a));
  const local=loop>0?((t%loop)+loop)%loop:Math.max(0,t);
- const orbSize=56,baseH=110,tallH=showRef?166:110;
+ const orbSize=62,baseH=122,tallH=showRef?198:122;
  const enterP=sp(local-0.08);
  const expW=sp(local-0.52);
  const expH1=sp(local-0.54);
@@ -3422,13 +3569,19 @@ function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一
  c.save();
  c.globalAlpha*=op;
 
- // Cool-blue ambient bloom behind shell (zero pink cast)
- const ag=c.createRadialGradient(cx,by+scH/2,scH*0.18,cx,by+scH/2,Math.max(scW,scH)*0.68);
+ // Compact elliptical soft bloom hugging the capsule (never reaches y=677 footer or canvas bottom)
+ const bRx=scW*0.56+32,bRy=scH*0.72+44,bCy=by+scH/2;
+ c.save();
+ c.translate(cx,bCy);
+ c.scale(bRx/bRy,1);
+ const ag=c.createRadialGradient(0,0,bRy*0.10,0,0,bRy);
  ag.addColorStop(0,PAL.bloomCore);
- ag.addColorStop(0.55,PAL.bloomMid);
+ ag.addColorStop(0.38,PAL.bloomMid);
+ ag.addColorStop(0.72,PAL.bloomEdge);
  ag.addColorStop(1,PAL.bloomEdge);
  c.fillStyle=ag;
- c.fillRect(bx-48,by-48,scW+96,scH+96);
+ c.fillRect(-bRy,-bRy,bRy*2,bRy*2);
+ c.restore();
 
  // Pure-black obsidian shell with subtle cool-blue outer bloom
  c.save();
@@ -3485,8 +3638,8 @@ function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一
   const innerW=width;
   const lx=cx-innerW/2+padL;
   const rx=cx+innerW/2-padR;
-  const footY=bottomY-30+liftY;
-  const lineY=footY-44;
+  const footY=bottomY-34+liftY;
+  const lineY=footY-52;
   c.save();
   c.globalAlpha*=inOp;
 
@@ -3494,8 +3647,8 @@ function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一
   if(showRef){
    const chipP=sp(local-1.12);
    if(chipP>0.02){
-    const cyChip=lineY-50+mix(10,0,chipP);
-    const chipW=138,chipH=42;
+    const cyChip=lineY-76+mix(10,0,chipP);
+    const chipW=164,chipH=46;
     c.save();
     c.globalAlpha*=clamp(chipP*1.2);
     traceSuper(lx,cyChip,chipW,chipH,18,3.2);
@@ -3504,12 +3657,17 @@ function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一
     c.strokeStyle=PAL.hairline;
     c.lineWidth=1;
     c.stroke();
-    drawDirtThumb(lx+4,cyChip+4,34);
+    if(refImage&&refImage.complete&&refImage.naturalWidth>0){
+     c.save();traceSuper(lx+5,cyChip+5,36,36,10,3.2);c.clip();
+     c.imageSmoothingEnabled=false;c.drawImage(refImage,lx+5,cyChip+5,36,36);c.restore();
+    }else{
+     drawDirtThumb(lx+5,cyChip+5,36);
+    }
     c.fillStyle=PAL.letter;
-    c.font='500 19px "PingFang SC","Microsoft YaHei",sans-serif';
+    c.font='600 21px "PingFang SC","Microsoft YaHei",sans-serif';
     c.textBaseline='middle';
     c.textAlign='left';
-    c.fillText(refLabel.replace(/\.png$/i,''),lx+46,cyChip+chipH/2+1);
+    c.fillText(refLabel.replace(/\.png$/i,''),lx+48,cyChip+chipH/2+1);
     c.restore();
    }
   }
@@ -3519,7 +3677,7 @@ function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一
   const count=Math.floor(typeP*prompt.length+0.0001);
   const shown=prompt.slice(0,count);
   c.fillStyle=PAL.letter;
-  c.font='500 20px "PingFang SC","Microsoft YaHei",sans-serif';
+  c.font='600 25px "PingFang SC","Microsoft YaHei",sans-serif';
   c.textBaseline='middle';
   c.textAlign='left';
   c.fillText(shown,lx,lineY);
@@ -3534,13 +3692,16 @@ function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一
    c.shadowColor=PAL.caretShadow;
    c.shadowBlur=10;
    c.fillStyle=PAL.cyan;
-   c.fillRect(lx+tw+4,lineY-10,2.5,20);
+   c.fillRect(lx+tw+5,lineY-13,3,26);
    c.restore();
   }
 
-  // Model pill (charcoal chip + replicated Gemini icon)
-  const pillW=172,pillH=32;
-  traceSuper(lx,footY-pillH/2,pillW,pillH,16,2.6);
+  // Model pill (charcoal chip + replicated Gemini icon, auto-sized to display full model name)
+  c.font='500 19px "JetBrains Mono","Microsoft YaHei",monospace';
+  const modelText=String(model||'Nano Banana 3');
+  const pillH=34;
+  const pillW=Math.max(176,Math.ceil(c.measureText(modelText).width)+50);
+  traceSuper(lx,footY-pillH/2,pillW,pillH,17,2.6);
   c.fillStyle=PAL.chip;
   c.fill();
   c.strokeStyle=PAL.hairline;
@@ -3548,10 +3709,9 @@ function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一
   c.stroke();
   drawSpark(lx+18,footY,9);
   c.fillStyle=PAL.letter;
-  c.font='500 19px "JetBrains Mono","Microsoft YaHei",monospace';
   c.textAlign='left';
   c.textBaseline='middle';
-  c.fillText(model.length>11?'Banana 3':model,lx+34,footY+1);
+  c.fillText(modelText,lx+34,footY+1);
 
   // Send button + single crisp cool-blue ripple
   const ready=local>=2.48;
@@ -3614,8 +3774,8 @@ function spriteFrame(im,frames,t,x,foot,scale=1){let period=frames.reduce((a,f)=
 </script>
 <script>
 (function(){
- const SHELF={"version":"1.33.0","revision":"e5c5bf80d77f","default":"ascii-deconstruct","presets":[{"id":"ascii-deconstruct","family":"ascii","name":"ASCII 3D / DECK","zh":"塔罗牌组","short":"五张牌在字符场聚散，扇面开合。","weight":"default","tagline":"五张悬浮塔罗牌在 192×104 字符场里聚拢散开、推近拉远、扇面收束展开；全通道 spring。","bestFor":["秩序与聚散","选择 / 牌面 / 策略","抽象概念的结构化演示"],"avoid":["流体、波浪、连续渐变类主题"],"engine":"runtime/ascii-art.js","scene":"DECK","density":"192×104","cycle":12,"phases":10,"gate":{"status":"PASS","issues":0,"coverage":0.3133,"focalCoverage":0.4472,"uniqueGlyphs":3}},{"id":"ocean","family":"ocean","name":"OCEAN / FLOW","zh":"ASCII 波场","short":"192×104 字符层叠波场，随章节转向流动。","weight":"alternate","tagline":"以 192×104 高密度字符与 4×4 抖动渲染的层叠波场，随章节改变重心与方向。","bestFor":["流体 / 波浪 / 节奏","渐变、过程、生成与传播"],"avoid":["需要清晰物体轮廓、牌面或机械结构的主题"],"engine":"runtime/ocean.js","scene":"oceanRibbon","density":"192×104","cycle":null,"phases":null},{"id":"armillary","family":"ascii","name":"ASCII 3D / ARMILLARY","zh":"星盘浑天仪","short":"实心星盘局部裁切，分层炸开翻转。","weight":"alternate","tagline":"四层真光栅实心星盘与八面体菱晶核心在 192×104 字符场里以大幅局部裁切构图分层炸开、翻转露背，配一次广角喘息闭环。","bestFor":["精密机制 / 天文 / 结构拆解","空间纵深与层级切换","需要强烈巨构压迫感的开场"],"avoid":["需要全程完整居中展示物体的说明镜头","流体、波浪类主题"],"engine":"runtime/armillary.js","scene":"ARMILLARY","density":"192×104","cycle":12,"phases":9,"gate":{"status":"PASS","issues":0,"coverage":0.3133,"focalCoverage":0.4472,"uniqueGlyphs":3}},{"id":"reel","family":"ascii","name":"ASCII 3D / REEL","zh":"开卷磁带机","short":"双盘带壳局部裁切，斜轴拆解走带。","weight":"alternate","tagline":"粗野主义机身与双三窗开卷磁带盘在 192×104 字符场里以大幅局部裁切构图斜轴拆解、翻转露背走带，配一次广角喘息闭环。","bestFor":["模拟信号 / 音频 / 录制与回放","工业机电结构拆解","需要厚重机身压迫感的开场"],"avoid":["需要全程完整居中展示物体的说明镜头","流体、波浪类主题"],"engine":"runtime/reel.js","scene":"REEL","density":"192×104","cycle":12,"phases":8,"gate":{"status":"PASS","issues":0,"coverage":0.3133,"focalCoverage":0.4472,"uniqueGlyphs":3}},{"id":"headphone","family":"ascii","name":"ASCII 3D / HEADPHONE","zh":"极简有线耳机","short":"一体式椭圆耳机特写环绕，横向拆解。","weight":"alternate","tagline":"一体式弧形头梁、内收椭圆厚耳垫与外嵌穹顶金属盘在 192×104 字符场里以多段局部特写和大角度环绕旋转横向拆解，配一次广角喘息闭环。","bestFor":["音频 / 音乐 / 声学与聆听","极简消费电子产品拆解","需要大角度特写环绕感的开场"],"avoid":["需要全程完整居中展示物体的说明镜头","流体、波浪类主题"],"engine":"runtime/headphone.js","scene":"HEADPHONE","density":"192×104","cycle":12,"phases":8,"gate":{"status":"PASS","issues":0,"coverage":0.3133,"focalCoverage":0.4472,"uniqueGlyphs":3}}],"icons":[{"id":0,"name":"image","zh":"图像","en":"IMAGE","intro":"照片或视觉素材","whenToUse":"指代图片、照片或视觉素材","weight":"supporting","usedIn":["preview"],"usedInWork":false},{"id":1,"name":"nano-banana","zh":"Nano Banana","en":"NANO BANANA","intro":"该工具专属标记","whenToUse":"只用于代指 Nano Banana，不作通用生成","weight":"rare","usedIn":["preview","examples"],"usedInWork":true},{"id":2,"name":"grid","zh":"网格","en":"GRID","intro":"平铺与多格结构","whenToUse":"章节、布局或多格并列","weight":"supporting","usedIn":["preview","examples"],"usedInWork":true},{"id":3,"name":"palette","zh":"色彩","en":"PALETTE","intro":"调色板与配色","whenToUse":"配色、风格或视觉规范","weight":"supporting","usedIn":["preview","examples"],"usedInWork":true},{"id":4,"name":"sequence","zh":"序列","en":"SEQUENCE","intro":"有序帧 / 胶片序列","whenToUse":"步骤、时间线、帧序列","weight":"primary","usedIn":["preview"],"usedInWork":false},{"id":5,"name":"focus","zh":"聚焦","en":"FOCUS","intro":"目标锁定","whenToUse":"强调重点、聚焦或收敛","weight":"primary","usedIn":["preview"],"usedInWork":false},{"id":6,"name":"search","zh":"搜索","en":"SEARCH","intro":"检索与查找","whenToUse":"检索、探索或输入","weight":"primary","usedIn":["preview","examples"],"usedInWork":true},{"id":7,"name":"split","zh":"拆分","en":"SPLIT","intro":"一进多出 / 分支","whenToUse":"拆分、分发、多路输出","weight":"primary","usedIn":["preview","examples"],"usedInWork":true},{"id":8,"name":"result","zh":"完成","en":"RESULT","intro":"确认结果","whenToUse":"结论、交付或完成态","weight":"primary","usedIn":["preview","examples"],"usedInWork":true},{"id":9,"name":"merge","zh":"合成","en":"MERGE","intro":"多进一出 / 汇合","whenToUse":"汇总、融合、合并","weight":"primary","usedIn":["preview"],"usedInWork":false},{"id":10,"name":"transform","zh":"变换","en":"TRANSFORM","intro":"形态改变","whenToUse":"转换、重编码、变形","weight":"primary","usedIn":["preview","examples"],"usedInWork":true},{"id":11,"name":"spectrum","zh":"频谱","en":"SPECTRUM","intro":"频段与幅度","whenToUse":"频率、信号、分量","weight":"supporting","usedIn":["preview","examples"],"usedInWork":true},{"id":12,"name":"layers","zh":"图层","en":"LAYERS","intro":"堆叠与层级","whenToUse":"层级、叠加、分层结构","weight":"primary","usedIn":["preview"],"usedInWork":false},{"id":13,"name":"spatial","zh":"空间","en":"SPATIAL","intro":"三维立体","whenToUse":"空间、景深、3D","weight":"primary","usedIn":["preview","examples"],"usedInWork":true},{"id":14,"name":"output","zh":"导出","en":"EXPORT","intro":"下载与导出文件","whenToUse":"生成文件、导出资产","weight":"primary","usedIn":["preview","templates"],"usedInWork":true},{"id":15,"name":"generate","zh":"生成资产","en":"GENERATE","intro":"创作新内容","whenToUse":"生成新内容或创意产出","weight":"primary","usedIn":["preview","examples"],"usedInWork":true},{"id":16,"name":"decompose","zh":"信号分解","en":"DECOMPOSE","intro":"拆成分量波","whenToUse":"把整体拆成组成分量","weight":"primary","usedIn":["preview","examples"],"usedInWork":true}],"components":[{"role":"comparison","shelf":"component","title":"Comparison","zh":"对比构图","intro":"两栏或多栏并列对照。","where":"A/B 对比 / 前后对照章节","weight":"supporting","whenToUse":"内容天然是两方对照。","avoid":"不要用于线性流程。","source":["runtime/grammar.js"],"apis":["compare"],"automatic":false,"usedIn":["examples"],"orphan":false},{"role":"process","shelf":"component","title":"Process","zh":"流程节点","intro":"偏排版的顺序或分支流程节点。","where":"步骤 / 管线 / 因果链章节","weight":"supporting","whenToUse":"内容是顺序或分支流程。","avoid":"不要用于并列对比。","source":["runtime/grammar.js"],"apis":["flowNodes"],"automatic":false,"usedIn":[],"orphan":true},{"role":"grid","shelf":"component","title":"Grid","zh":"网格线","intro":"细线网格，建立空间秩序与参考系。","where":"几何演示 / 空间结构底图","weight":"supporting","whenToUse":"需要表达坐标、布局或空间秩序。","avoid":"不要当背景纹理铺满正文。","source":["runtime/components.js"],"apis":["grid"],"automatic":false,"usedIn":["preview","runtime"],"orphan":false},{"role":"palette","shelf":"component","title":"Swatches","zh":"色板","intro":"一排品牌色块。","where":"设计系统 / 配色说明章节","weight":"rare","whenToUse":"主题就是色彩或设计规范。","avoid":"不要用于列表或进度指示。","source":["runtime/components.js"],"apis":["swatches"],"automatic":false,"usedIn":["preview","examples"],"orphan":false},{"role":"tag","shelf":"component","title":"Plate Tag","zh":"标签","intro":"切角底的小号文字标签，无圆角。","where":"章节标注 / 卡片角标","weight":"supporting","whenToUse":"需要一个小号文字标签时。","avoid":"不要代替标题底板或按钮。","source":["runtime/components.js"],"apis":["pillessTag"],"automatic":false,"usedIn":["preview","examples"],"orphan":false},{"role":"dot_wave","shelf":"component","title":"Dot-Matrix Wave","zh":"点阵波浪","intro":"高密度无边框圆点流波，适合生成等待与能量流动。","where":"加载占位 / 生成过程 / 流体过渡区域","weight":"supporting","whenToUse":"需要表达持续生成、处理中或柔和的流向波纹时使用，无外框圆点与实时随机波脊让画面保持克制又鲜活。","avoid":"不要用于整片背景替代既有预设，也不要叠加发光光斑、旋转旋流或圆形涟漪。","source":["runtime/components.js"],"apis":["dotWave"],"automatic":false,"usedIn":["preview","examples"],"orphan":false},{"role":"prompt_input","shelf":"component","title":"Prompt Input","zh":"提示词输入框","intro":"圆球展开为连续胶囊圆角的纯黑提示词输入框，含参考图挂载、逐字输入与发送收起。","where":"指令输入 / 参考图上传 / 生成触发镜头","weight":"supporting","whenToUse":"需要演示用户上传参考图、输入提示词并触发生成过程时使用；稳底向上生长、蓝色主导星芒与轻微过冲弹簧确保画面干净利落。","avoid":"不要用于长篇表单或静态说明文本框，也不要在同一镜头叠加第二个输入卡片。","source":["runtime/components.js"],"apis":["promptInput"],"automatic":false,"usedIn":["preview","examples"],"orphan":false}],"objects":[{"role":"object_motion","shelf":"object","title":"Object Motion","zh":"物体运动","intro":"沿关键帧轨道运动的物体。","where":"说明性物体沿路径运动","weight":"supporting","whenToUse":"需要物体沿明确轨道移动或变形。","avoid":"不要手写 easing 或正弦漂移替代。","source":["runtime/components.js"],"apis":["track","sharedPose","pathPoint"],"automatic":false,"usedIn":["preview","runtime"],"orphan":false}],"covered":["title_plate","text","wave_background","semantic_icon","brand_background"],"primitives":["rect","poly","line","circ","clip","alpha","image","withPose","revealRect","stagger","limitedSpring","S","ep","ease","out","mix","clamp","serifMetrics"],"weights":{"required":"自动 / 必用","primary":"按语义首选","supporting":"配合使用","rare":"少见 / 特定主题"},"semantics":[{"tier":"canvas","zh":"画布","budgetZh":"≥60%","job":"页面底色与满幅背景，可以占据整屏。","budget":">= 60% viewport","roles":["depth","abyss","dive","work-water","contact-water"]},{"tier":"plate","zh":"面板","budgetZh":"≤25%","job":"面板、容器、媒体框与结构层。","budget":"\u003c= 25% viewport","roles":["cobalt","cobalt-strong","plate-stock","plate-face","ocean-mid"]},{"tier":"accent","zh":"点缀","budgetZh":"≤10% · 单块≤4%","job":"高光：选中态、关键数字、徽章、细线与悬停。","budget":"\u003c= 10% viewport; block \u003c= 4%","roles":["surface","pale","water","ice","plate-signal","plate-cut","plate-paper","edge-blue","edge-ice","hover-on-depth","heat-surface"]},{"tier":"text","zh":"文字","budgetZh":"仅文字/描边","job":"文字、细线与安静标记；深底用浅色，浅底用墨色。","budget":"text / strokes only","roles":["ink","quiet","on-depth","on-depth-quiet","line","line-depth","focus-on-depth","ink-shadow","heat-foreground","heat-muted","heat-border"]}],"extraColors":[{"group":"别名","items":[{"name":"paper","value":"#EAF7FF"},{"name":"blue","value":"#245BCF"},{"name":"aqua","value":"#42E8FF"},{"name":"dim","value":"#D8E9FB"},{"name":"white","value":"#EAF7FF"}]},{"group":"波场","items":[{"name":"waves[0]","value":"#2409A8"},{"name":"waves[1]","value":"#242AB8"},{"name":"waves[2]","value":"#245BCF"},{"name":"waves[3]","value":"#2C80DB"},{"name":"waves[4]","value":"#3ED3F8"},{"name":"waveLines[0]","value":"#3AC2F2"},{"name":"waveLines[1]","value":"#EAF7FF"}]},{"group":"舞台","items":[{"name":"stage","value":"#2409A8"},{"name":"footerLine","value":"rgba(36,9,168,0.64)"}]}],"typeScale":[{"key":"text-hero","short":"hero","zh":"主标题","value":"clamp(3.68rem,min(8.15vw,13.3vh),7.69rem)"},{"key":"text-title","short":"title","zh":"章节标题","value":"clamp(2.56rem,5.7vw,5.56rem)"},{"key":"text-dialog","short":"dialog","zh":"对话框","value":"clamp(1.8rem,5vw,4.125rem)"},{"key":"text-card","short":"card","zh":"卡片","value":"clamp(1.5rem,3.5vw,3.25rem)"},{"key":"text-wordmark","short":"wordmark","zh":"字标","value":"clamp(1.43rem,2.2vw,1.8rem)"},{"key":"text-emphasis","short":"emphasis","zh":"强调","value":"1.1875rem"},{"key":"text-body","short":"body","zh":"正文","value":"1.0625rem"},{"key":"text-control","short":"control","zh":"控件","value":"1rem"},{"key":"text-meta","short":"meta","zh":"标签","value":".875rem"}],"typeMeta":{"leading":{"compact":"1.26","body":"1.63"},"fontCount":4},"iconMeta":{"style":"solid semantic glyph","construction":"deconstructed filled glyph silhouette, no backing plate","microMotion":"140ms feedback, 420ms wash, 560ms refraction","usedInWork":12},"titlePlate":{"maxChars":5,"maxWidthRatio":3},"easings":[{"key":"spring","zh":"弹簧","en":"SPRING","kind":"spring","desc":"局部反馈，约 0.3s 收住无回弹；反向即退场。","args":[425,33,0.58],"durationMs":280,"spec":"425 / 33 / 0.58"}],"rhythm":[{"key":"feedback","zh":"即时","ms":140},{"key":"quick","zh":"轻触","ms":190},{"key":"presence","zh":"出场","ms":290},{"key":"content","zh":"内容","ms":250},{"key":"dialog","zh":"对话","ms":320},{"key":"scene","zh":"场景","ms":720},{"key":"archive","zh":"归档","ms":410},{"key":"optics","zh":"光学","ms":320},{"key":"rest","zh":"静止","ms":410}],"timing":{"typeFPS":12,"waveLead":1.05,"waveDuration":1.95,"gsapEase":"expo.out","cssDurations":[{"key":"motion-feedback","value":"140ms"},{"key":"motion-wash","value":".42s"},{"key":"motion-refraction","value":".56s"},{"key":"motion-float","value":".88s"}]},"animations":[{"key":"plate_stepped_entrance","zh":"底板定格入场","en":"STEPPED PLATE ENTRANCE","desc":"12fps 定格切形态，逐字出现；反向即退场。","where":"章节标题底板入场与退场","weight":"required","whenToUse":"章节标题底板入场；退场直接反向播放。","avoid":"连续位移、物体运动与背景场不要套用定格节拍。","source":["runtime/components.js","runtime/geometry.js"],"fps":12,"frames":3,"textFrames":3,"exitFrames":2,"variants":["editorial","ribbon","split"],"meta":"12fps · 3 格"},{"key":"text_stepped_entrance","zh":"文字定格入场","en":"STEPPED TITLE ENTRANCE","desc":"英文标题逐格位移、斜切揭开，中文逐字跟随；反向即退场。","where":"章节英文标题与中文标题入场","weight":"required","whenToUse":"章节标题文字入场；退场按同一组姿态反向。","avoid":"正文、说明文字与连续运动不要套用定格节拍。","source":["runtime/typography.js"],"fps":12,"frames":5,"textFrames":5,"exitFrames":4,"variants":["en","cn"],"meta":"12fps · 5 格"}],"gate":{"status":"PASS","issues":0,"coverage":0.3133,"focalCoverage":0.4472,"uniqueGlyphs":3},"stats":{"presets":5,"components":7,"objects":1,"icons":17,"primitives":18,"easings":1,"animations":2,"motion":3,"orphans":1,"orphanRoles":["process"]}};
- const SERVE=false,REVISION="e5c5bf80d77f";
+ const SHELF={"version":"1.33.0","revision":"e68122f005a8","default":"ascii-deconstruct","presets":[{"id":"ascii-deconstruct","family":"ascii","name":"ASCII 3D / DECK","zh":"塔罗牌组","short":"五张牌在字符场聚散，扇面开合。","weight":"default","tagline":"五张悬浮塔罗牌在 192×104 字符场里聚拢散开、推近拉远、扇面收束展开；全通道 spring。","bestFor":["秩序与聚散","选择 / 牌面 / 策略","抽象概念的结构化演示"],"avoid":["流体、波浪、连续渐变类主题"],"engine":"runtime/ascii-art.js","scene":"DECK","density":"192×104","cycle":12,"phases":10,"gate":{"status":"PASS","issues":0,"coverage":0.3133,"focalCoverage":0.4472,"uniqueGlyphs":3}},{"id":"ocean","family":"ocean","name":"OCEAN / FLOW","zh":"ASCII 波场","short":"192×104 字符层叠波场，随章节转向流动。","weight":"alternate","tagline":"以 192×104 高密度字符与 4×4 抖动渲染的层叠波场，随章节改变重心与方向。","bestFor":["流体 / 波浪 / 节奏","渐变、过程、生成与传播"],"avoid":["需要清晰物体轮廓、牌面或机械结构的主题"],"engine":"runtime/ocean.js","scene":"oceanRibbon","density":"192×104","cycle":null,"phases":null},{"id":"armillary","family":"ascii","name":"ASCII 3D / ARMILLARY","zh":"星盘浑天仪","short":"实心星盘局部裁切，分层炸开翻转。","weight":"alternate","tagline":"四层真光栅实心星盘与八面体菱晶核心在 192×104 字符场里以大幅局部裁切构图分层炸开、翻转露背，配一次广角喘息闭环。","bestFor":["精密机制 / 天文 / 结构拆解","空间纵深与层级切换","需要强烈巨构压迫感的开场"],"avoid":["需要全程完整居中展示物体的说明镜头","流体、波浪类主题"],"engine":"runtime/armillary.js","scene":"ARMILLARY","density":"192×104","cycle":12,"phases":9,"gate":{"status":"PASS","issues":0,"coverage":0.3133,"focalCoverage":0.4472,"uniqueGlyphs":3}},{"id":"reel","family":"ascii","name":"ASCII 3D / REEL","zh":"开卷磁带机","short":"双盘带壳局部裁切，斜轴拆解走带。","weight":"alternate","tagline":"粗野主义机身与双三窗开卷磁带盘在 192×104 字符场里以大幅局部裁切构图斜轴拆解、翻转露背走带，配一次广角喘息闭环。","bestFor":["模拟信号 / 音频 / 录制与回放","工业机电结构拆解","需要厚重机身压迫感的开场"],"avoid":["需要全程完整居中展示物体的说明镜头","流体、波浪类主题"],"engine":"runtime/reel.js","scene":"REEL","density":"192×104","cycle":12,"phases":8,"gate":{"status":"PASS","issues":0,"coverage":0.3133,"focalCoverage":0.4472,"uniqueGlyphs":3}},{"id":"headphone","family":"ascii","name":"ASCII 3D / HEADPHONE","zh":"极简有线耳机","short":"一体式椭圆耳机特写环绕，横向拆解。","weight":"alternate","tagline":"一体式弧形头梁、内收椭圆厚耳垫与外嵌穹顶金属盘在 192×104 字符场里以多段局部特写和大角度环绕旋转横向拆解，配一次广角喘息闭环。","bestFor":["音频 / 音乐 / 声学与聆听","极简消费电子产品拆解","需要大角度特写环绕感的开场"],"avoid":["需要全程完整居中展示物体的说明镜头","流体、波浪类主题"],"engine":"runtime/headphone.js","scene":"HEADPHONE","density":"192×104","cycle":12,"phases":8,"gate":{"status":"PASS","issues":0,"coverage":0.3133,"focalCoverage":0.4472,"uniqueGlyphs":3}}],"icons":[{"id":0,"name":"image","zh":"图像","en":"IMAGE","intro":"照片或视觉素材","whenToUse":"指代图片、照片或视觉素材","weight":"supporting","usedIn":["preview"],"usedInWork":false},{"id":1,"name":"nano-banana","zh":"Nano Banana","en":"NANO BANANA","intro":"该工具专属标记","whenToUse":"只用于代指 Nano Banana，不作通用生成","weight":"rare","usedIn":["preview","examples"],"usedInWork":true},{"id":2,"name":"grid","zh":"网格","en":"GRID","intro":"平铺与多格结构","whenToUse":"章节、布局或多格并列","weight":"supporting","usedIn":["preview","examples"],"usedInWork":true},{"id":3,"name":"palette","zh":"色彩","en":"PALETTE","intro":"调色板与配色","whenToUse":"配色、风格或视觉规范","weight":"supporting","usedIn":["preview","examples"],"usedInWork":true},{"id":4,"name":"sequence","zh":"序列","en":"SEQUENCE","intro":"有序帧 / 胶片序列","whenToUse":"步骤、时间线、帧序列","weight":"primary","usedIn":["preview"],"usedInWork":false},{"id":5,"name":"focus","zh":"聚焦","en":"FOCUS","intro":"目标锁定","whenToUse":"强调重点、聚焦或收敛","weight":"primary","usedIn":["preview"],"usedInWork":false},{"id":6,"name":"search","zh":"搜索","en":"SEARCH","intro":"检索与查找","whenToUse":"检索、探索或输入","weight":"primary","usedIn":["preview","examples"],"usedInWork":true},{"id":7,"name":"split","zh":"拆分","en":"SPLIT","intro":"一进多出 / 分支","whenToUse":"拆分、分发、多路输出","weight":"primary","usedIn":["preview","examples"],"usedInWork":true},{"id":8,"name":"result","zh":"完成","en":"RESULT","intro":"确认结果","whenToUse":"结论、交付或完成态","weight":"primary","usedIn":["preview","examples"],"usedInWork":true},{"id":9,"name":"merge","zh":"合成","en":"MERGE","intro":"多进一出 / 汇合","whenToUse":"汇总、融合、合并","weight":"primary","usedIn":["preview"],"usedInWork":false},{"id":10,"name":"transform","zh":"变换","en":"TRANSFORM","intro":"形态改变","whenToUse":"转换、重编码、变形","weight":"primary","usedIn":["preview","examples"],"usedInWork":true},{"id":11,"name":"spectrum","zh":"频谱","en":"SPECTRUM","intro":"频段与幅度","whenToUse":"频率、信号、分量","weight":"supporting","usedIn":["preview","examples"],"usedInWork":true},{"id":12,"name":"layers","zh":"图层","en":"LAYERS","intro":"堆叠与层级","whenToUse":"层级、叠加、分层结构","weight":"primary","usedIn":["preview"],"usedInWork":false},{"id":13,"name":"spatial","zh":"空间","en":"SPATIAL","intro":"三维立体","whenToUse":"空间、景深、3D","weight":"primary","usedIn":["preview","examples"],"usedInWork":true},{"id":14,"name":"output","zh":"导出","en":"EXPORT","intro":"下载与导出文件","whenToUse":"生成文件、导出资产","weight":"primary","usedIn":["preview","templates"],"usedInWork":true},{"id":15,"name":"generate","zh":"生成资产","en":"GENERATE","intro":"创作新内容","whenToUse":"生成新内容或创意产出","weight":"primary","usedIn":["preview","examples"],"usedInWork":true},{"id":16,"name":"decompose","zh":"信号分解","en":"DECOMPOSE","intro":"拆成分量波","whenToUse":"把整体拆成组成分量","weight":"primary","usedIn":["preview","examples"],"usedInWork":true}],"components":[{"role":"comparison","shelf":"component","title":"Comparison","zh":"对比构图","intro":"两栏或多栏并列对照。","where":"A/B 对比 / 前后对照章节","weight":"supporting","whenToUse":"内容天然是两方对照。","avoid":"不要用于线性流程。","source":["runtime/grammar.js"],"apis":["compare"],"automatic":false,"usedIn":["examples"],"orphan":false},{"role":"process","shelf":"component","title":"Process","zh":"流程节点","intro":"偏排版的顺序或分支流程节点。","where":"步骤 / 管线 / 因果链章节","weight":"supporting","whenToUse":"内容是顺序或分支流程。","avoid":"不要用于并列对比。","source":["runtime/grammar.js"],"apis":["flowNodes"],"automatic":false,"usedIn":[],"orphan":true},{"role":"grid","shelf":"component","title":"Grid","zh":"网格线","intro":"细线网格，建立空间秩序与参考系。","where":"几何演示 / 空间结构底图","weight":"supporting","whenToUse":"需要表达坐标、布局或空间秩序。","avoid":"不要当背景纹理铺满正文。","source":["runtime/components.js"],"apis":["grid"],"automatic":false,"usedIn":["preview","runtime"],"orphan":false},{"role":"palette","shelf":"component","title":"Swatches","zh":"色板","intro":"一排品牌色块。","where":"设计系统 / 配色说明章节","weight":"rare","whenToUse":"主题就是色彩或设计规范。","avoid":"不要用于列表或进度指示。","source":["runtime/components.js"],"apis":["swatches"],"automatic":false,"usedIn":["preview"],"orphan":false},{"role":"tag","shelf":"component","title":"Plate Tag","zh":"标签","intro":"切角底的小号文字标签，无圆角。","where":"章节标注 / 卡片角标","weight":"supporting","whenToUse":"需要一个小号文字标签时。","avoid":"不要代替标题底板或按钮。","source":["runtime/components.js"],"apis":["pillessTag"],"automatic":false,"usedIn":["preview"],"orphan":false},{"role":"dot_wave","shelf":"component","title":"Dot-Matrix Wave","zh":"点阵波浪","intro":"高密度无边框圆点流波，适合生成等待与能量流动。","where":"加载占位 / 生成过程 / 流体过渡区域","weight":"supporting","whenToUse":"需要表达持续生成、处理中或柔和的流向波纹时使用，无外框圆点与实时随机波脊让画面保持克制又鲜活。","avoid":"不要用于整片背景替代既有预设，也不要叠加发光光斑、旋转旋流或圆形涟漪。","source":["runtime/components.js"],"apis":["dotWave"],"automatic":false,"usedIn":["preview","examples"],"orphan":false},{"role":"prompt_input","shelf":"component","title":"Prompt Input","zh":"提示词输入框","intro":"圆球展开为连续胶囊圆角的纯黑提示词输入框，含参考图挂载、逐字输入与发送收起。","where":"指令输入 / 参考图上传 / 生成触发镜头","weight":"supporting","whenToUse":"需要演示用户上传参考图、输入提示词并触发生成过程时使用；稳底向上生长、蓝色主导星芒与轻微过冲弹簧确保画面干净利落。","avoid":"不要用于长篇表单或静态说明文本框，也不要在同一镜头叠加第二个输入卡片。","source":["runtime/components.js"],"apis":["promptInput"],"automatic":false,"usedIn":["preview","examples"],"orphan":false}],"objects":[{"role":"object_motion","shelf":"object","title":"Object Motion","zh":"物体运动","intro":"沿关键帧轨道运动的物体。","where":"说明性物体沿路径运动","weight":"supporting","whenToUse":"需要物体沿明确轨道移动或变形。","avoid":"不要手写 easing 或正弦漂移替代。","source":["runtime/components.js"],"apis":["track","sharedPose","pathPoint"],"automatic":false,"usedIn":["preview","runtime"],"orphan":false}],"covered":["title_plate","text","wave_background","semantic_icon","brand_background"],"primitives":["rect","poly","line","circ","clip","alpha","image","withPose","revealRect","stagger","limitedSpring","S","ep","ease","out","mix","clamp","serifMetrics"],"weights":{"required":"自动 / 必用","primary":"按语义首选","supporting":"配合使用","rare":"少见 / 特定主题"},"semantics":[{"tier":"canvas","zh":"画布","budgetZh":"≥60%","job":"页面底色与满幅背景，可以占据整屏。","budget":">= 60% viewport","roles":["depth","abyss","dive","work-water","contact-water"]},{"tier":"plate","zh":"面板","budgetZh":"≤25%","job":"面板、容器、媒体框与结构层。","budget":"\u003c= 25% viewport","roles":["cobalt","cobalt-strong","plate-stock","plate-face","ocean-mid"]},{"tier":"accent","zh":"点缀","budgetZh":"≤10% · 单块≤4%","job":"高光：选中态、关键数字、徽章、细线与悬停。","budget":"\u003c= 10% viewport; block \u003c= 4%","roles":["surface","pale","water","ice","plate-signal","plate-cut","plate-paper","edge-blue","edge-ice","hover-on-depth","heat-surface"]},{"tier":"text","zh":"文字","budgetZh":"仅文字/描边","job":"文字、细线与安静标记；深底用浅色，浅底用墨色。","budget":"text / strokes only","roles":["ink","quiet","on-depth","on-depth-quiet","line","line-depth","focus-on-depth","ink-shadow","heat-foreground","heat-muted","heat-border"]}],"extraColors":[{"group":"别名","items":[{"name":"paper","value":"#EAF7FF"},{"name":"blue","value":"#245BCF"},{"name":"aqua","value":"#42E8FF"},{"name":"dim","value":"#D8E9FB"},{"name":"white","value":"#EAF7FF"}]},{"group":"波场","items":[{"name":"waves[0]","value":"#2409A8"},{"name":"waves[1]","value":"#242AB8"},{"name":"waves[2]","value":"#245BCF"},{"name":"waves[3]","value":"#2C80DB"},{"name":"waves[4]","value":"#3ED3F8"},{"name":"waveLines[0]","value":"#3AC2F2"},{"name":"waveLines[1]","value":"#EAF7FF"}]},{"group":"舞台","items":[{"name":"stage","value":"#2409A8"},{"name":"footerLine","value":"rgba(36,9,168,0.64)"}]}],"typeScale":[{"key":"text-hero","short":"hero","zh":"主标题","value":"clamp(3.68rem,min(8.15vw,13.3vh),7.69rem)"},{"key":"text-title","short":"title","zh":"章节标题","value":"clamp(2.56rem,5.7vw,5.56rem)"},{"key":"text-dialog","short":"dialog","zh":"对话框","value":"clamp(1.8rem,5vw,4.125rem)"},{"key":"text-card","short":"card","zh":"卡片","value":"clamp(1.5rem,3.5vw,3.25rem)"},{"key":"text-wordmark","short":"wordmark","zh":"字标","value":"clamp(1.43rem,2.2vw,1.8rem)"},{"key":"text-emphasis","short":"emphasis","zh":"强调","value":"1.1875rem"},{"key":"text-body","short":"body","zh":"正文","value":"1.0625rem"},{"key":"text-control","short":"control","zh":"控件","value":"1rem"},{"key":"text-meta","short":"meta","zh":"标签","value":".875rem"}],"typeMeta":{"leading":{"compact":"1.26","body":"1.63"},"fontCount":4},"iconMeta":{"style":"solid semantic glyph","construction":"deconstructed filled glyph silhouette, no backing plate","microMotion":"140ms feedback, 420ms wash, 560ms refraction","usedInWork":12},"titlePlate":{"maxChars":5,"maxWidthRatio":3},"easings":[{"key":"spring","zh":"弹簧","en":"SPRING","kind":"spring","desc":"局部反馈，约 0.3s 收住无回弹；反向即退场。","args":[425,33,0.58],"durationMs":280,"spec":"425 / 33 / 0.58"}],"rhythm":[{"key":"feedback","zh":"即时","ms":140},{"key":"quick","zh":"轻触","ms":190},{"key":"presence","zh":"出场","ms":290},{"key":"content","zh":"内容","ms":250},{"key":"dialog","zh":"对话","ms":320},{"key":"scene","zh":"场景","ms":720},{"key":"archive","zh":"归档","ms":410},{"key":"optics","zh":"光学","ms":320},{"key":"rest","zh":"静止","ms":410}],"timing":{"typeFPS":12,"waveLead":1.05,"waveDuration":1.95,"gsapEase":"expo.out","cssDurations":[{"key":"motion-feedback","value":"140ms"},{"key":"motion-wash","value":".42s"},{"key":"motion-refraction","value":".56s"},{"key":"motion-float","value":".88s"}]},"animations":[{"key":"plate_stepped_entrance","zh":"底板定格入场","en":"STEPPED PLATE ENTRANCE","desc":"12fps 定格切形态，逐字出现；反向即退场。","where":"章节标题底板入场与退场","weight":"required","whenToUse":"章节标题底板入场；退场直接反向播放。","avoid":"连续位移、物体运动与背景场不要套用定格节拍。","source":["runtime/components.js","runtime/geometry.js"],"fps":12,"frames":3,"textFrames":3,"exitFrames":2,"variants":["editorial","ribbon","split"],"meta":"12fps · 3 格"},{"key":"text_stepped_entrance","zh":"文字定格入场","en":"STEPPED TITLE ENTRANCE","desc":"英文标题逐格位移、斜切揭开，中文逐字跟随；反向即退场。","where":"章节英文标题与中文标题入场","weight":"required","whenToUse":"章节标题文字入场；退场按同一组姿态反向。","avoid":"正文、说明文字与连续运动不要套用定格节拍。","source":["runtime/typography.js"],"fps":12,"frames":5,"textFrames":5,"exitFrames":4,"variants":["en","cn"],"meta":"12fps · 5 格"}],"gate":{"status":"PASS","issues":0,"coverage":0.3133,"focalCoverage":0.4472,"uniqueGlyphs":3},"stats":{"presets":5,"components":7,"objects":1,"icons":17,"primitives":18,"easings":1,"animations":2,"motion":3,"orphans":1,"orphanRoles":["process"]}};
+ const SERVE=false,REVISION="e68122f005a8";
  const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
  function drawTo(canvas,fn,logicalWidth=W,logicalHeight=H){
   if(!canvas)return;
