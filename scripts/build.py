@@ -32,6 +32,10 @@ assets={}
 for name,rel in job.get('assets',{}).items():
  path=(a.project/rel).resolve();assert path.is_relative_to(a.project.resolve()) and path.is_file(),f'Bad asset {rel}'
  typ=mimetypes.guess_type(path.name)[0] or 'application/octet-stream';assets[name]='data:'+typ+';base64,'+base64.b64encode(path.read_bytes()).decode()
+vendor=[]
+for rel in job.get('vendor',[]):
+ path=(a.project/rel).resolve();assert path.is_relative_to(a.project.resolve()) and path.is_file(),f'Bad vendor {rel}'
+ vendor.append(path.read_text(encoding='utf-8'))
 def dump(v):return json.dumps(v,ensure_ascii=False).replace('</','<\\/')
 from serif_art import build_serif_art
 source=(a.project/'content.js').read_text(encoding='utf-8')
@@ -46,6 +50,7 @@ if any(face.get('fallback_glyph_count',0)>0 for face in serif.values()) and fall
     license_text=(ROOT/fallback_cfg['license_path']).read_text(encoding='utf-8')
     font_license='<template id="motionkit-font-license">'+html.escape(license_text)+'</template>'
 parts=['const SERIF_ART='+dump(serif)+';','const TOKENS='+dump(tokens)+';','const JOB='+dump(job)+';','const ASSETS='+dump(assets)+';']
+parts.extend(vendor)
 for name in ['engine','serif','draw','typography','icons','ocean','geometry','ascii-art','armillary','reel','headphone','brand-backgrounds','components','grammar','governance']:
  parts.append((ROOT/f'runtime/{name}.js').read_text(encoding='utf-8'))
 parts.append('const COMPONENT_PLAN='+dump(json.loads((a.project/'component-plan.json').read_text(encoding='utf-8')))+';');parts.append('const COMPONENT_REGISTRY='+dump(json.loads((ROOT/'component-registry.json').read_text(encoding='utf-8')))+';');parts.append(source);parts.append((ROOT/'runtime/boot.js').read_text(encoding='utf-8'))

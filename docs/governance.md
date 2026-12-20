@@ -1,5 +1,13 @@
 # Component governance
 
+## Reference work is the baseline
+
+`examples/hd2d-texture-pipeline/` (34.82 s, 6 chapters, WebGL / HD-2D) is the production baseline for every new work. Its contract is machine-checked: `examples/hd2d-texture-pipeline/reference-work.json` records the approved timeline, chapter titles, layout, reveal stages/labels/wipes/pips, content anchors, asset hashes and vendor hashes; `scripts/test_example_reference.cjs` (part of `npm test`) fails on any drift, including when `templates/job.json` leaves the reference arc. `docs/reference-work.md` is the human-readable standard. New projects start from `templates/` (the reference skeleton) or copy the example; visual, structural and QA changes go to the reference work first, then through `npm run relock && npm run build:preview && npm test`. The old 2D hd2d example is discarded — do not restore it.
+
+## Reference work updates
+
+A change to the baseline is a versioned change: edit the example source (never a built HTML), update `reference-work.json` and the docs that quote its numbers, bump `package.json`, run `npm run relock`, rebuild the example with `scripts/build.py` and verify with `scripts/render.py --check-only`. Built artifacts stay under ignored `output/`; the source in `examples/` is the deliverable.
+
 A known role must use its registered API. A new role is permitted as a project-local prototype (REVIEW), not an error or automatic library approval. New input-field behavior may be implemented with primitives, but its text and plate must reuse the text and title_plate APIs. No duplicate implementation of known capabilities.
 
 ## Mandatory ASCII gate
@@ -25,6 +33,10 @@ Two tiers, never mixed:
   7. Bump `package.json`, run `npm run relock`, `npm run build:preview` and `npm test`; when the change reaches a video, also run `gate plan` / `code`, `build.py` and `render.py --check-only` on an example.
 
 Fallback chain: `gate.cjs` blocks undeclared new roles in plan and code → `render.py` re-checks the built artifact (artifact registry identical to the repository, every registered API is a runtime function in the artifact, runtime inventory clean, prototype-only elements listed in `*.gate.json`) → `test_component_onboarding.cjs` checks registry, metadata, demos and plans in `npm test` → CI runs the same suite on every push. A missing or invented role is always BLOCK.
+
+## Reference work build
+
+Reference work (`examples/hd2d-texture-pipeline`) is the canonical build path: `node scripts/gate.cjs plan examples/hd2d-texture-pipeline` → `node scripts/gate.cjs code examples/hd2d-texture-pipeline` → `python scripts/build.py examples/hd2d-texture-pipeline --out output/hd2d-texture-pipeline-official.html` → `python scripts/render.py output/hd2d-texture-pipeline-official.html --out output/hd2d-texture-pipeline-official.mp4 --check-only`. `build.py` inlines project-local `job.vendor` after `ASSETS` (three.js r147 UMD + GLTFLoader for this work, MIT license committed) and rejects paths outside the project. Runtime `installTrace()` covers every registered component API (`dotWave`, `promptInput`, `brandBackground`, field adapters included) so `render.py` records actual execution of each planned scope. `render.py` launches Chromium with ANGLE/SwiftShader fallbacks so the WebGL plate also renders on headless CI.
 
 ## Commands
 ```sh

@@ -1,0 +1,104 @@
+{
+  "schema": "theo-motion/reference-work@1",
+  "slug": "hd2d-texture-pipeline",
+  "role": "Reference work — visual, engineering and QA baseline of the Theo-Motion production standard",
+  "title": "HD-2D像素地面贴图管线",
+  "series": "HD-2D / PIPELINE 01",
+  "style": "geometry-plates",
+  "background": "ascii-deconstruct",
+  "duration": 34.82,
+  "chapters": [
+    { "start": 0.0, "en": "FINAL RESULT", "zh": "成果封面", "icon": "result" },
+    { "start": 3.22, "en": "MASTER DRAFT", "zh": "抽卡定稿", "icon": "nano-banana" },
+    { "start": 13.02, "en": "PROMPT INPUT", "zh": "输入指令", "icon": "generate" },
+    { "start": 18.72, "en": "STYLE SPLIT", "zh": "风格裂变", "icon": "split" },
+    { "start": 23.02, "en": "3D RELIGHT", "zh": "法线打光", "icon": "spatial" },
+    { "start": 24.67, "en": "PIPELINE REVEAL", "zh": "管线展示", "icon": "result" }
+  ],
+  "timeline": {
+    "openingUi": 3.22,
+    "openingAuthored": 4.6,
+    "openingSpeed": 1.4285714285714286,
+    "beatShift": 1.38,
+    "wrapperAnchor": "drawContentRaw(t < 3.22 ? t * (4.6 / 3.22) : t + 1.38);"
+  },
+  "layout": {
+    "canvas": [960, 720],
+    "safeMargin": 48,
+    "stageViewport": { "x": 58, "y": 152, "w": 844, "h": 476, "r": 22 },
+    "closingLockupBaseline": 656,
+    "footerRuleY": 677
+  },
+  "reveal": {
+    "uiStart": 24.67,
+    "authoredStart": 26.05,
+    "stages": [
+      { "num": "01", "zh": "重复平铺", "en": "REPEAT TILING" },
+      { "num": "02", "zh": "打乱平铺", "en": "STOCHASTIC TILING" },
+      { "num": "03", "zh": "草 · 土 · 石 · 沙", "en": "SPLAT BLENDING" },
+      { "num": "04", "zh": "法线", "en": "NORMAL MAP" },
+      { "num": "05", "zh": "法线打光", "en": "NORMAL LIGHTING" },
+      { "num": "06", "zh": "成图", "en": "FINAL GRADE" }
+    ],
+    "labelWindowsAuthored": [
+      [26.26, 27.62],
+      [27.60, 28.84],
+      [28.75, 30.09],
+      [30.00, 31.34],
+      [31.25, 32.69],
+      [32.60, 99.0]
+    ],
+    "wipeAuthored": [
+      [1.30, 2.15, 1],
+      [2.45, 3.40, 2],
+      [3.70, 4.65, 3],
+      [4.95, 5.95, 4],
+      [6.30, 7.40, 5]
+    ],
+    "plateCamera": { "pos": [0.35, 5.8, 6.3], "look": [0.15, 0.0, 0.05], "fov": 30 },
+    "scanline": { "hairlinePx": 1.5, "alpha": 0.82, "auraPx": 20 },
+    "stageChip": { "numPx": 19, "zhPx": 22, "enPx": 19, "height": 44, "radius": 11 },
+    "pips": { "count": 6, "width": 15, "gap": 6 },
+    "pushIn": { "authoredStart": 33.45, "duration": 2.75, "scale": 1.045 },
+    "closingLockup": "无缝平铺 · 法线打光"
+  },
+  "contentAnchors": [
+    "const PLATE_CAM = { pos: [0.35, 5.8, 6.3], look: [0.15, 0.0, 0.05], fov: 30 };",
+    "const REVEAL_WIPES = [[1.30, 2.15, 1], [2.45, 3.40, 2], [3.70, 4.65, 3], [4.95, 5.95, 4], [6.30, 7.40, 5]];",
+    "const vx = 58, vy = 152, vw = 844, vh = 476, vr = 22;",
+    "['01', '重复平铺', 'REPEAT TILING']",
+    "['02', '打乱平铺', 'STOCHASTIC TILING']",
+    "['03', '草 · 土 · 石 · 沙', 'SPLAT BLENDING']",
+    "['04', '法线', 'NORMAL MAP']",
+    "['05', '法线打光', 'NORMAL LIGHTING']",
+    "['06', '成图', 'FINAL GRADE']",
+    "drawContentRaw(t < 3.22 ? t * (4.6 / 3.22) : t + 1.38);",
+    "float P = 1.90;",
+    "vec2 tileWarp = vec2(wA, wB) * 0.42;",
+    "float nzD = fbm2(wp.xz * 4.70 + 17.9);",
+    "float nzE = fbm2(wp.xz * 9.10 + 29.3);",
+    "float nSp = smoothstep(0.64, 0.84, nzD * 0.40 + nzE * 0.60);",
+    "sunLight = new THREE.DirectionalLight(0xffd8a2, 6.6);",
+    "col = col / (1.0 + 0.30 * max(col, vec3(0.0)));"
+  ],
+  "assets": {
+    "dirt": { "path": "assets/dirt.png", "bytes": 975, "sha256": "6c253331d413b85890825fc76b0609543f7fa4c1a18cda0fdddd09ebb9e2f089" },
+    "grass": { "path": "assets/grass.png", "bytes": 1450, "sha256": "05016633b2151bfe40525a02847276c5a8eeff84e8719579768c3f3141a78307" },
+    "stone": { "path": "assets/stone.png", "bytes": 5080, "sha256": "3e2432957ef3bcda77f38c722c26ad7c5d5245337ef3319fd45071730a10871d" },
+    "sand": { "path": "assets/sand.png", "bytes": 4925, "sha256": "b2f03d0c4482f7178bf46b06e621e9e173859191173fe517fd05ea923fc89b7f" },
+    "stoneNormal": { "path": "assets/stone_normal.png", "bytes": 6115, "sha256": "3db4b37588cb1d12a763c9fbf4756eea54745f1e2104f185dde38ea9b64d06dd" },
+    "stoneLitA": { "path": "assets/stone_lit_a.png", "bytes": 21531, "sha256": "c665b2fd5c3a1dc0de59de813dd66b0cb57c0c2f4f9cae89a7c53c85a2bca37a" },
+    "stoneLitB": { "path": "assets/stone_lit_b.png", "bytes": 21262, "sha256": "106abc8abbee2395b6627b7211ff2e68f0d6d129650ab3323af55cbf07737093" },
+    "dirtCand1": { "path": "assets/dirt_cand1.png", "bytes": 5254, "sha256": "35ed54ab88f5c56181f801670ea4144868c137e7a030688ac17da0f2e3b48847" },
+    "dirtCand2": { "path": "assets/dirt_cand2.png", "bytes": 5548, "sha256": "2830af38b3d2f37533a9b6053be836dc06578ab40a18c6c4c628ad51ed0e72ec" },
+    "dirtCand3": { "path": "assets/dirt_cand3.png", "bytes": 5044, "sha256": "f4a4eeb35d2e413a6f7d1dfa6fb7df2f819d842a19c4908430c54c57a1d7b864" },
+    "glbCampfire": { "path": "assets/campfire_hd2d.glb", "bytes": 325488, "sha256": "87fb654bd2758787f9fcc23c35e8454496a31e72690c5212f4159b5f727aaeac" },
+    "glbWell": { "path": "assets/medieval_stone_well_low_512px.glb", "bytes": 1743952, "sha256": "5bd7483f1b44fef456d12c19a4e2cd406ef7539ef72dec952a3de048e3d56429" },
+    "glbRocks": { "path": "assets/mossy_rock_kit_13pcs_low_512px.glb", "bytes": 2257372, "sha256": "50670f5304ce4b8fe50d4bf10b6fc93306cee5f8400cfd55de9437a57ecd70b1" }
+  },
+  "vendor": {
+    "vendor/three.min.js": { "bytes": 607785, "sha256": "3ae9ef77a1e981f9399345b9d6fa49de75146c203bf62317bfdc680e9d938733" },
+    "vendor/GLTFLoader.js": { "bytes": 103403, "sha256": "81b53bb05dbefa416a74dc01f12141b9456e88872c8bd942e861fb494a14129a" },
+    "license": "vendor/LICENSE-three.txt"
+  }
+}

@@ -4,8 +4,10 @@
       "id": "subject",
       "role": "concept_visual",
       "mode": "new",
-      "reason": "Subject-specific explanatory circle; no existing complete concept component",
-      "dependencies": [],
+      "reason": "Subject-specific stage visual on the reference viewport; no existing complete concept component",
+      "dependencies": [
+        "text"
+      ],
       "onboarding": "prototype-only"
     },
     {

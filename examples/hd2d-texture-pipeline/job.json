@@ -2,8 +2,13 @@
   "title": "HD-2D像素地面贴图管线",
   "series": "HD-2D / PIPELINE 01",
   "style": "geometry-plates",
-  "duration": 35.6,
+  "duration": 34.82,
   "background": "ascii-deconstruct",
+  "three": true,
+  "vendor": [
+    "vendor/three.min.js",
+    "vendor/GLTFLoader.js"
+  ],
   "assets": {
     "dirt": "assets/dirt.png",
     "grass": "assets/grass.png",
@@ -14,7 +19,10 @@
     "stoneLitB": "assets/stone_lit_b.png",
     "dirtCand1": "assets/dirt_cand1.png",
     "dirtCand2": "assets/dirt_cand2.png",
-    "dirtCand3": "assets/dirt_cand3.png"
+    "dirtCand3": "assets/dirt_cand3.png",
+    "glbCampfire": "assets/campfire_hd2d.glb",
+    "glbWell": "assets/medieval_stone_well_low_512px.glb",
+    "glbRocks": "assets/mossy_rock_kit_13pcs_low_512px.glb"
   },
   "chapters": [
     {
@@ -22,95 +30,47 @@
       "en": "FINAL RESULT",
       "zh": "成果封面",
       "icon": "result",
-      "wave": [
-        670,
-        350,
-        -12,
-        145,
-        1.12,
-        60,
-        0
-      ],
+      "wave": [670, 350, -12, 145, 1.12, 60, 0],
       "background": "ascii-deconstruct"
     },
     {
-      "start": 4.6,
+      "start": 3.22,
       "en": "MASTER DRAFT",
       "zh": "抽卡定稿",
       "icon": "nano-banana",
-      "wave": [
-        480,
-        465,
-        83,
-        100,
-        1.15,
-        83,
-        0
-      ],
+      "wave": [480, 465, 83, 100, 1.15, 83, 0],
       "background": "ascii-deconstruct"
     },
     {
-      "start": 14.4,
+      "start": 13.02,
       "en": "PROMPT INPUT",
       "zh": "输入指令",
       "icon": "generate",
-      "wave": [
-        488,
-        360,
-        3,
-        64,
-        1.06,
-        65,
-        0
-      ],
+      "wave": [488, 360, 3, 64, 1.06, 65, 0],
       "background": "ascii-deconstruct"
     },
     {
-      "start": 20.1,
+      "start": 18.72,
       "en": "STYLE SPLIT",
       "zh": "风格裂变",
       "icon": "split",
-      "wave": [
-        650,
-        338,
-        -386,
-        120,
-        1.13,
-        65,
-        0
-      ],
+      "wave": [650, 338, -386, 120, 1.13, 65, 0],
       "background": "ascii-deconstruct"
     },
     {
-      "start": 24.4,
-      "en": "NORMAL RELIT",
+      "start": 23.02,
+      "en": "3D RELIGHT",
       "zh": "法线打光",
       "icon": "spatial",
-      "wave": [
-        480,
-        478,
-        -270,
-        55,
-        1.12,
-        87,
-        0
-      ],
+      "wave": [480, 478, -270, 55, 1.12, 87, 0],
       "background": "ascii-deconstruct"
     },
     {
-      "start": 30.2,
-      "en": "PIPELINE END",
-      "zh": "总览收尾",
+      "start": 24.67,
+      "en": "PIPELINE REVEAL",
+      "zh": "管线展示",
       "icon": "result",
-      "wave": [
-        610,
-        390,
-        42,
-        118,
-        1.1,
-        72,
-        0
-      ],
+      "wave": [610, 390, 42, 118, 1.1, 72, 0],
       "background": "ascii-deconstruct"
     }
   ],

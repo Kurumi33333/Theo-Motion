@@ -1,9 +1,9 @@
 {
   "name": "motionkit-gates",
   "private": true,
-  "version": "1.33.0",
+  "version": "1.34.0",
   "scripts": {
-    "test": "node scripts/test_ascii_density.cjs && node scripts/test_gate.cjs && node scripts/test_geometry.cjs && node scripts/test_brand.cjs && node scripts/test_icons.cjs && node scripts/test_presets.cjs && node scripts/test_anim_presets.cjs && node scripts/test_anim_curves.cjs && node scripts/test_component_onboarding.cjs && node scripts/test_shelf.cjs && node scripts/test_coverage.cjs",
+    "test": "node scripts/test_ascii_density.cjs && node scripts/test_gate.cjs && node scripts/test_geometry.cjs && node scripts/test_brand.cjs && node scripts/test_icons.cjs && node scripts/test_presets.cjs && node scripts/test_anim_presets.cjs && node scripts/test_anim_curves.cjs && node scripts/test_component_onboarding.cjs && node scripts/test_example_reference.cjs && node scripts/test_shelf.cjs && node scripts/test_coverage.cjs",
     "sync:brand": "node scripts/sync-brand.mjs",
     "build:preview": "node scripts/shelf.cjs --build",
     "relock": "node scripts/relock.cjs",

@@ -4,15 +4,15 @@
 
 # Theo-Motion
 
-**Agent-native Motion Design System (`v1.32.0`)**
+**Agent-native Motion Design System (`v1.34.0`)**
 
 **theoryu. motion — One visual identity. Any concept.**
 
 面向 AI Agent 的通用 MG 教学视频生产系统。
 
-`Design System` · `ASCII 3D Engine` · `Agent Skill` · `HTML → MP4`
+`Design System` · `ASCII 3D Engine` · `HD-2D WebGL Plate` · `Agent Skill` · `HTML → MP4`
 
-[在线预览](https://preview.theoryu.me/preview/) · [本地预览页](preview/index.html) · [快速开始](#快速开始) · [背景预设](#背景预设5-套) · [技能规范](SKILL.md) · [组件手册](docs/library.md) · [质量验收](docs/qa.md)
+[在线预览](https://preview.theoryu.me/preview/) · [本地预览页](preview/index.html) · [参考作品](docs/reference-work.md) · [快速开始](#快速开始) · [背景预设](#背景预设5-套) · [技能规范](SKILL.md) · [组件手册](docs/library.md) · [质量验收](docs/qa.md)
 
 </div>
 
@@ -29,7 +29,17 @@
 | **Typography** | 统一 `brand/fonts/` 与 `brand/fonts.json`，构建期转 `SERIF_ART` 矢量轮廓，零系统字体回退 |
 | **IQD Title Plates** | `editorial` / `ribbon` / `split` 三组独立四边形构成，凸性与层间距自动校验 |
 | **Motion System** | 唯一 `spring` 物理曲线、12 FPS 离散文字姿态、100% 确定性时间轴 |
+| **Reference Work** | `examples/hd2d-texture-pipeline`（34.82s · 6 章 · 6 阶段揭幕）为视觉、工程与 QA 的唯一基线，字节级锁定并由 `test_example_reference` 守护 |
 | **Gate & Render** | `gate.cjs` 规划/代码双门禁 + `render.py` 确定性帧校验与 `MP4` 导出 |
+
+## 参考作品（Reference Work）
+
+[`examples/hd2d-texture-pipeline`](examples/hd2d-texture-pipeline/) 是本系统的权威参考成品：34.82s、6 章、6 阶段管线揭幕的 HD-2D 像素地面贴图管线演示。所有规范、版式、字体、色彩与门禁标准均以它为准——新作品需与之保持**六轴一致（章节弧线、时间轴、版面网格、字体阶梯、色彩与材质、揭幕结构）≥ 90%**。
+
+- 标准全文：[docs/reference-work.md](docs/reference-work.md)
+- 机器基线：[examples/hd2d-texture-pipeline/reference-work.json](examples/hd2d-texture-pipeline/reference-work.json)
+- 资产全部逐字节锁定（10 张原贴图 + 3 个 GLB + three.js r147 UMD / GLTFLoader），`scripts/test_example_reference.cjs` 每次 `npm test` 逐项校验
+- 风格模板：[templates/](templates/) 已改写为参考作品的 6 章骨架与最小 3D 板块起点
 
 ## 视觉语言
 
@@ -89,7 +99,7 @@
 
 ```bash
 npm install
-npm test                # 11 套测试：ASCII 密度、门禁、几何、品牌/字体/宽高比防回归、图标、预设、覆盖率
+npm test                # 12 套测试：ASCII 密度、门禁、几何、品牌/字体/宽高比防回归、图标、预设、动画、组件纳入、参考作品基线、资产仓库、覆盖率
 npm run build:preview   # 自动收集资产，重建 preview/index.html 与 preview/preset-picker.html
 npm run picker:serve    # 本地热更新服务：http://127.0.0.1:4780/ 与 /picker
 ```
@@ -103,6 +113,9 @@ python scripts/build.py output/<shot> --out output/<shot>/index.html
 
 # 确定性帧校验（不导出视频）
 python scripts/render.py output/<shot>/index.html --out output/<shot>/check.mp4 --check-only
+
+# 重建参考作品（可与基线逐帧对比）
+python scripts/build.py examples/hd2d-texture-pipeline --out output/hd2d-texture-pipeline-official.html
 ```
 
 如果本地未安装 Playwright 默认的 Chromium，可直接指定系统 Chrome 或 Edge：
@@ -173,9 +186,9 @@ Theo-Motion/                          # 根目录 = Agent Skill 包 + 四库一 
 │   ├── render.py                     # Playwright 确定性校验与 FFmpeg 导出
 │   ├── shelf.cjs / preset-picker.cjs # 资产仓库与选择器生成/热更新
 │   ├── sync-brand.mjs / relock.cjs   # Token 同步与 SHA-256 重锁
-│   └── test_*.cjs                    # 11 套回归测试
+│   └── test_*.cjs                    # 12 套回归测试（含 test_example_reference.cjs 参考作品基线）
 ├── preview/                          # 活体预览页（index.html / preset-picker.html / template.html）
-├── docs/ · references/ · examples/   # 规范文档、视觉参考与示例
+├── docs/ · references/ · examples/   # 规范文档、视觉参考与示例（examples/hd2d-texture-pipeline = 参考作品）
 ├── component-registry.json           # 组件注册表
 ├── animation-registry.json           # 动画预设注册表
 ├── style-lock.json                   # 44 个锁定文件的 SHA-256 校验
@@ -192,4 +205,4 @@ Theo-Motion/                          # 根目录 = Agent Skill 包 + 四库一 
 
 ## 文档索引
 
-[品牌规范](docs/brand-system.md) · [ASCII 3D 规范](docs/ascii-art.md) · [IQD 几何规范](docs/geometry.md) · [字体规范](docs/typography.md) · [组件手册](docs/library.md) · [Gate 规范](docs/governance.md) · [质量验收](docs/qa.md) · [测试记录](TEST_RESULTS.md)
+[参考作品标准](docs/reference-work.md) · [品牌规范](docs/brand-system.md) · [ASCII 3D 规范](docs/ascii-art.md) · [IQD 几何规范](docs/geometry.md) · [字体规范](docs/typography.md) · [组件手册](docs/library.md) · [Gate 规范](docs/governance.md) · [质量验收](docs/qa.md) · [测试记录](TEST_RESULTS.md)

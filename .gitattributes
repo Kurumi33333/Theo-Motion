@@ -2,5 +2,9 @@
 runtime/* text eol=lf
 scripts/* text eol=lf
 component-registry.json text eol=lf
+animation-registry.json text eol=lf
+style-lock.json text eol=lf
+brand/*.json text eol=lf
+brand/*.css text eol=lf
 *.otf binary
 *.woff2 binary

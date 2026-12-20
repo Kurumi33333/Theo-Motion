@@ -16,7 +16,7 @@
       "id": "tile_stage",
       "role": "pixel_tile_stage",
       "mode": "new",
-      "reason": "Displays the four real 40x40 ground texture assets (dirt/grass/stone/sand) and soft OpenGL +Y normal-map relighting preview through runtime image() primitive.",
+      "reason": "Project-local HD-2D plate: the 2x2 tiled texture showcase, the live normal-map relighting preview, and the six-stage pipeline reveal plate baked from one fixed camera. Not a shared capability; declared prototype-only.",
       "dependencies": [
         "text"
       ],
