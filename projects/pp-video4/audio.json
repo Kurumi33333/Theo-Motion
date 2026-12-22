@@ -1,0 +1,25 @@
+{
+  "note": "pp-video4 cue sheet (UI seconds), each cue tied to a real picture event. No typing: nothing is typed in this work.",
+  "cues": [
+    { "t": 0.05, "sfx": "sample", "file": "嗖嗖声/柔和转场音效.mp3", "start": 0.0, "dur": 1.2, "fallback": "intro_swell", "gain": 0.35 },
+    { "t": 2.8, "sfx": "sample", "file": "嗖嗖声/呼啸风声 01.wav", "start": 0.0, "dur": 0.9, "fallback": "intro_swell", "gain": 0.28 },
+    { "t": 4.5, "sfx": "soft_tap", "gain": 0.3 },
+    { "t": 5.47, "sfx": "sample", "file": "相机/相机快门声.m4a", "start": 0.0, "dur": 0.18, "fallback": "scan_tick", "gain": 0.25, "lp": 2400, "hp": 250, "fade_in": 0.003, "fade_out": 0.08 },
+    { "t": 8.15, "sfx": "sample", "file": "嗖嗖声/极速掠过扫音 015.mp3", "start": 0.1, "dur": 0.8, "fallback": "spark_zip", "gain": 0.28 },
+    { "t": 10.37, "sfx": "sample", "file": "相机/相机快门声.m4a", "start": 0.0, "dur": 0.18, "fallback": "scan_tick", "gain": 0.25, "lp": 2400, "hp": 250, "fade_in": 0.003, "fade_out": 0.08 },
+    { "t": 12.12, "sfx": "sample", "file": "嗖嗖声/真空抽吸呼啸转场.wav", "start": 0.6, "dur": 1.3, "fallback": "split_whoosh", "gain": 0.35 },
+    { "t": 12.98, "sfx": "die_roll", "gain": 0.45 },
+    { "t": 14.65, "sfx": "sample", "file": "嗖嗖声/呼啸风声 02.wav", "start": 0.0, "dur": 1.0, "fallback": "intro_swell", "gain": 0.28 },
+    { "t": 18.3, "sfx": "sample", "file": "嗖嗖声/呼啸风声扫音 07.mp3", "start": 0.0, "dur": 1.2, "fallback": "relight_sweep", "gain": 0.3 },
+    { "t": 20.35, "sfx": "soft_tap", "gain": 0.3 },
+    { "t": 22.15, "sfx": "sample", "file": "嗖嗖声/柔和转场音效.mp3", "start": 0.0, "dur": 1.2, "fallback": "intro_swell", "gain": 0.3 },
+    { "t": 24.9, "sfx": "pick_lock", "gain": 0.4 },
+    { "t": 25.75, "sfx": "sample", "file": "嗖嗖声/真空抽吸呼啸转场.wav", "start": 0.6, "dur": 1.0, "fallback": "split_whoosh", "gain": 0.3 },
+    { "t": 26.87, "sfx": "sample", "file": "相机/相机快门声.m4a", "start": 0.0, "dur": 0.18, "fallback": "scan_tick", "gain": 0.25, "lp": 2400, "hp": 250, "fade_in": 0.003, "fade_out": 0.08 },
+    { "t": 28.15, "sfx": "sample", "file": "自然/自然风声呼啸.wav", "start": 1.2, "dur": 1.6, "fallback": "swell", "gain": 0.28 },
+    { "t": 29.05, "sfx": "soft_tap", "gain": 0.28 },
+    { "t": 30.78, "sfx": "swell", "gain": 0.25 },
+    { "t": 31.9, "sfx": "soft_tap", "gain": 0.35 }
+  ],
+  "level": { "target_lufs": -30, "ceiling_db": -12 }
+}

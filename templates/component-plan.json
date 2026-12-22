@@ -9,6 +9,12 @@
       "onboarding": "prototype-only"
     },
     {
+      "id": "hero_solid",
+      "role": "solid_3d",
+      "mode": "reuse",
+      "api": "solid3d"
+    },
+    {
       "id": "caption",
       "role": "text",
       "mode": "reuse",

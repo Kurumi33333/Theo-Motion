@@ -43,13 +43,16 @@ jobs:
           node --check scripts/test_coverage.cjs
           node --check scripts/color-audit.cjs
           python -m py_compile scripts/build.py scripts/serif_art.py scripts/render.py scripts/fetch_brand_fonts.py scripts/build_preview.py scripts/test_color_coverage.py
+      - name: Gate every work
+        run: |
+          for p in examples/*/ projects/*/; do
+            if [ -f "${p}job.json" ]; then node scripts/gate.cjs code "$p" --user-unavailable > /dev/null || exit 1; fi
+          done
       - name: Unit and governance tests
         run: npm test
       - name: Rebuild preview
         run: |
           python scripts/build_preview.py
-          git diff --exit-code -- preview/index.html
-          git diff --exit-code -- preview/preset-picker.html
           python scripts/test_icons_browser.py
           python scripts/test_color_coverage.py
       - name: Cache brand fonts

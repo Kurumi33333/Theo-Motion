@@ -58,6 +58,12 @@ function check(job,source,plan,mode='code'){
  }
  if(job.style!=='geometry-plates')fail('PROFILE','New projects must use geometry-plates');
  const onboarding=review.map(r=>({id:r.id,role:r.role,action:r.onboarding,library:false,hint:'project-local prototype; not collected on the shelf; register it in the shared library (runtime function + component-registry.json components/library + preview DEMOS demo + unregistered-function rule + relock + version bump) before another work can reuse it'}));
+ {
+  const ch=Array.isArray(job.chapters)?job.chapters:[],MIN_WAVE_DELTA=160;
+  for(let i=1;i<ch.length;i++){const a=ch[i-1].wave,b=ch[i].wave;if(!Array.isArray(a)||!Array.isArray(b))continue;
+   const d=[0,1,2,3].reduce((t,k)=>t+Math.abs((Number(b[k])||0)-(Number(a[k])||0)),0);
+   if(d<MIN_WAVE_DELTA)fail('WAVE_POSE_DELTA','chapters '+i+' -> '+(i+1)+': background wave pose changes by only '+d+' (min '+MIN_WAVE_DELTA+', sum of |dx|+|dy|+|d roll|+|d size| on wave[0..3]). The background must visibly move between shots; give each chapter its own pose (reference work: 229-629)');}
+ }
  if(mode==='plan')return {status:issues.length?'BLOCK':review.length?'REVIEW':'PASS',issues,review,onboarding};
  let ast;try{ast=acorn.parse(source,{ecmaVersion:'latest',sourceType:'script',locations:true})}catch(e){fail('PARSE',e.message);return {status:'BLOCK',issues,review,onboarding}}
  const approved=new Set(Object.values(reg.components).flat()),seen=new Map(),scopeNodes=new Set(),scopeIds=new Map(),parents=new Map();
@@ -66,6 +72,7 @@ function check(job,source,plan,mode='code'){
  const numOf=(node)=>{const lit=literalNumber(node);if(lit!=null)return lit;if(node&&node.type==='Identifier'&&bindCount.get(node.name)===1&&bindVals.has(node.name))return bindVals.get(node.name);return null};
  const alphaFactor=(anc)=>{for(const a of anc||[])if(a.type==='CallExpression'&&a.callee.type==='Identifier'&&a.callee.name==='alpha'){const f=literalNumber(a.arguments[0]);if(f!=null&&f<0.6)return f}return null};
  const opaqueColor=(node)=>{if(!node)return false;if(node.type==='Literal'){if(typeof node.value!=='string')return false;const m=node.value.match(/^rgba\([^)]*,\s*([0-9.]+)\s*\)$/i);return m?Number(m[1])>=0.85:/^rgb/i.test(node.value)||node.value.startsWith('#')}return node.type==='Identifier'||node.type==='MemberExpression'||node.type==='LogicalExpression'||node.type==='ConditionalExpression'}
+ let heroText=0,icon3d=0,solidStatic=0;
  const TEXT_API={text:{str:0,size:3},en:{str:0,size:3},small:{str:0,size:null},steppedEn:{str:0,size:3},steppedCN:{str:0,size:3},plateCN:{str:0,size:3},pillessTag:{str:0,size:null}};
  const reserved=new Set([...approved,...reg.primitive,'element','drawContent','TOKENS','JOB','ASSETS','c','cv','W','H','D','T','SERIF_ART','QUAD_GEOMETRY','window','document']);
  function callsIn(node){const calls=[];walk.simple(node,{CallExpression(n){if(n.callee.type==='Identifier')calls.push(n.callee.name)}});return calls}
@@ -85,6 +92,7 @@ function check(job,source,plan,mode='code'){
  walk.fullAncestor(ast,(n,_state,anc)=>{
   if(n.type==='CallExpression'){
    const f=n.callee;
+   if(f.type==='Identifier'&&(f.name==='solid3d'||/^draw\w*3D$/.test(f.name))){icon3d++;if(f.name==='solid3d'&&n.arguments.length<9)solidStatic++}
    if(f.type==='Identifier'&&f.name==='semantic'){const arg=n.arguments[0];if(arg?.type==='Literal'&&!validIcon(arg.value))fail('ICON_SEMANTIC','Unknown semantic icon: '+String(arg.value));}
    if(f.type==='Identifier'&&Object.hasOwn(TEXT_API,f.name)){
     const line=n.loc.start.line,spec=TEXT_API[f.name],strArg=n.arguments[spec.str];
@@ -92,7 +100,7 @@ function check(job,source,plan,mode='code'){
      const len=Array.from(strArg.value).length;
      if(len>typoGate.maxCharsPerLine)fail('TEXT_LINE_LENGTH',f.name+' text "'+strArg.value+'" is '+len+' chars (max '+typoGate.maxCharsPerLine+') at '+line);
     }
-    if(spec.size!=null){const sz=literalNumber(n.arguments[spec.size]);if(sz!=null&&sz<typoGate.minFontPx)fail('TEXT_MIN_SIZE',f.name+' font size '+sz+' < '+typoGate.minFontPx+' at '+line);}
+    if(spec.size!=null){const hz=numOf(n.arguments[spec.size]);if(hz!=null&&hz>=96&&['text','en'].includes(f.name))heroText++;const sz=literalNumber(n.arguments[spec.size]);if(sz!=null&&sz<typoGate.minFontPx)fail('TEXT_MIN_SIZE',f.name+' font size '+sz+' < '+typoGate.minFontPx+' at '+line);}
     if(f.name==='pillessTag'){const opt=n.arguments[2];if(opt&&opt.type==='ObjectExpression')for(const p of opt.properties){if(p.type==='Property'&&((p.key.type==='Identifier'&&p.key.name==='size')||(p.key.type==='Literal'&&p.key.value==='size'))){const sz=literalNumber(p.value);if(sz!=null&&sz<typoGate.minFontPx)fail('TEXT_MIN_SIZE','pillessTag font size '+sz+' < '+typoGate.minFontPx+' at '+line)}}}
    }
    if(f.type==='Identifier'&&f.name==='rect'){
@@ -130,7 +138,7 @@ function check(job,source,plan,mode='code'){
   if(n.type==='Literal'&&typeof n.value==='string'&&/^#[0-9a-f]{3,8}$/i.test(n.value))fail('RAW_COLOR','Use TOKENS.colors instead of '+n.value);
  });
  for(const id of ids)if(!seen.has(id))fail('MISSING_SCOPE',id+' is planned but not implemented');
- return {status:issues.length?'BLOCK':review.length?'REVIEW':'PASS',issues,review,onboarding,source_sha256:digest(source),plan_sha256:digest(JSON.stringify(plan)),job_sha256:digest(JSON.stringify(job))};
+ return {status:issues.length?'BLOCK':review.length?'REVIEW':'PASS',issues,review,onboarding,heroText,icon3d,solidStatic,source_sha256:digest(source),plan_sha256:digest(JSON.stringify(plan)),job_sha256:digest(JSON.stringify(job))};
 }
 module.exports={check};
 if(require.main===module){
@@ -140,6 +148,34 @@ if(require.main===module){
   const job=JSON.parse(fs.readFileSync(path.join(project,'job.json'),'utf8'));
   const plan=JSON.parse(fs.readFileSync(path.join(project,'component-plan.json'),'utf8'));
   const source=mode==='code'?fs.readFileSync(path.join(project,'content.js'),'utf8'):'';
-  const r=check(job,source,plan,mode);console.log(JSON.stringify(r,null,2));process.exitCode=r.status==='BLOCK'?1:0;
+  const r=check(job,source,plan,mode);
+  const rel=path.relative(path.resolve(__dirname,'..'),project).split(path.sep).join('/');
+  const KNOWN=['examples/hd2d-texture-pipeline'];
+  if(/^examples(\/|$)/.test(rel)&&!KNOWN.includes(rel))r.issues.push({code:'PROJECT_LOCATION',msg:'examples/ holds locked reference works only. Put a new work in projects/<name>/ (or output/<name>/), never under examples/'});
+  if(!/^(examples|templates)(\/|$)/.test(rel)){
+   const selFile=path.resolve(__dirname,'..','preset-selection.json');
+   if(fs.existsSync(selFile)){
+    const sel=JSON.parse(fs.readFileSync(selFile,'utf8')).preset;
+    if(job.background!==sel)r.issues.push({code:'BACKGROUND_MISMATCH',msg:'job.background "'+job.background+'" differs from preset-selection.json preset "'+sel+'". The user\'s choice is final'});
+   }else if(!process.argv.includes('--user-unavailable'))r.issues.push({code:'BACKGROUND_NOT_ASKED',msg:'preset-selection.json not found. Run npm run picker:serve, give the user http://127.0.0.1:4780/picker and wait for their choice. Use --user-unavailable only when the user said they cannot choose or it is a non-interactive run'});
+  }
+  if(mode==='code'&&!r.heroText)r.issues.push({code:'TEXT_CLOSEUP',msg:'No text close-up shot: draw at least one text()/en() call with size >= 96 as a full-screen typographic hero beat (push-in / magnifier lens, staggered entrance and exit)'});
+  if(mode==='code'&&r.heroText&&!r.icon3d)r.issues.push({code:'TEXT_CLOSEUP_ICON',msg:'The text close-up needs a 3D icon beside the hero word: call solid3d(kind,cx,cy,radius,rx,ry,rz,lit) with kind crystal | cube | die | core | stack | pyramid | cylinder | sphere | ring | arrow | gem | voxels (or draw a project-local drawXxx3D solid). Animate rx/ry/rz and lit so it rotates and lights up'});
+  if(mode==='code'&&r.solidStatic)r.issues.push({code:'SOLID3D_MOTION',msg:'solid3d() needs the 9th argument {t,start,end,from} so the icon has an entrance (fade + spring slide + light ramp) and an exit (fade + slide back + spin), as in the reference work'});
+  if(mode==='code'&&job.audio!=='none'){
+   const sheet=path.join(project,'audio.json');
+   if(!fs.existsSync(sheet))r.issues.push({code:'AUDIO_MISSING',msg:'No audio.json: every work has sound design (sparse, restrained). Add PROJECT/audio.json (see templates/audio.json and docs/constraints.md Sound effects) or declare job.audio:"none" for a silent work'});
+   else{
+    const cp=require('child_process');
+    for(const py of ['python','python3']){
+     const res=cp.spawnSync(py,[path.resolve(__dirname,'sfx.py'),'check',sheet,'--duration',String(job.duration)],{encoding:'utf8'});
+     if(res.error)continue;
+     try{for(const i of JSON.parse(res.stdout).issues)r.issues.push(i)}catch(e){r.issues.push({code:'AUDIO_RENDER',msg:'sfx.py check failed: '+String(res.stderr||res.stdout).slice(0,300)})}
+     break;
+    }
+   }
+  }
+  if(r.issues.length)r.status='BLOCK';
+  console.log(JSON.stringify(r,null,2));process.exitCode=r.status==='BLOCK'?1:0;
  }catch(e){console.error(JSON.stringify({status:'BLOCK',issues:[{code:'INPUT',msg:e.message}]}));process.exitCode=1}
 }

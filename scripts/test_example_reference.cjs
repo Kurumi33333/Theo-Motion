@@ -59,8 +59,8 @@ assert(/text\('[^']*',\s*480,\s*656,\s*30,/.test(tplContent), "starter template 
 assert(!/getContext\(|createElement\(\s*['"]canvas['"]\s*\)|fillRect\(|fillText\(|drawImage\(/.test(tplContent), "starter template must not call raw canvas APIs");
 // Build + render check for the template is run by scripts/test_example_reference.cjs? No: it is
 // kept out of npm test (needs Chromium); verify it manually with build.py + render.py --check-only:
-//   python scripts/build.py templates --out output/probe/template.html
-//   python scripts/render.py output/probe/template.html --out output/probe/template.mp4 --check-only
+//   python scripts/build.py templates --out output/_scratch/template/template.html
+//   python scripts/render.py output/_scratch/template/template.html --out output/_scratch/template/template.mp4 --check-only
 // The reference uses the opaque 58,152 844x476 plate ONLY in the beat 06 reveal, never as a hook container.
 const plateBeat = source.indexOf("if (t >= 26.05)");
 const plateDecl = source.indexOf("const vx = 58, vy = 152, vw = 844, vh = 476, vr = 22;");

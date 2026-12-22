@@ -1,5 +1,5 @@
 {
-  "version": "1.37.0",
+  "version": "1.38.0",
   "components": {
     "title_plate": [
       "drawQuadPlate",
@@ -54,6 +54,9 @@
     ],
     "prompt_input": [
       "promptInput"
+    ],
+    "solid_3d": [
+      "solid3d"
     ]
   },
   "automatic": [
@@ -414,6 +417,19 @@
       "weight": "supporting",
       "whenToUse": "需要演示用户上传参考图、输入提示词并触发生成过程时使用；稳底向上生长、蓝色主导星芒与轻微过冲弹簧确保画面干净利落。",
       "avoid": "不要用于长篇表单或静态说明文本框，也不要在同一镜头叠加第二个输入卡片。",
+      "source": [
+        "runtime/components.js"
+      ],
+      "shelf": "component"
+    },
+    "solid_3d": {
+      "title": "3D Solid Icon",
+      "zh": "3D 立体图标",
+      "intro": "参考作品的 3D 图标：三档品牌色硬阶梯打光，整块拆分并用青线连接，带入场翻滚弹跳与出场飞散。共 12 种形态。",
+      "where": "文字特写镜头 / 全屏高光镜头 / 章节主体",
+      "weight": "primary",
+      "whenToUse": "文字特写镜头需要一个讲含义的 3D 主体时使用，按语义选形态：crystal 概念/结构，cube 单元/模块，die 抽选/随机，core 拆分/裂变，stack 层叠/图层，pyramid 层级，cylinder 数据/存储，sphere 整体，ring 循环/闭环，arrow 方向/流程，gem 价值/品质，voxels 像素/拼合。",
+      "avoid": "不要同时放多个相同立体，也不要用在列表或小号标注里；不要用它替代已注册的语义图标。",
       "source": [
         "runtime/components.js"
       ],

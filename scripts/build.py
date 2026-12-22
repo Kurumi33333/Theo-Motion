@@ -2,7 +2,15 @@
 import argparse,json,html,math
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-p=argparse.ArgumentParser();p.add_argument('project',type=Path);p.add_argument('--out',type=Path,required=True);p.add_argument('--serif-regular');p.add_argument('--serif-bold');p.add_argument('--serif-regular-index',type=int);p.add_argument('--serif-bold-index',type=int);p.add_argument('--serif-fallback-regular');p.add_argument('--serif-fallback-bold');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('project',type=Path);p.add_argument('--out',type=Path);p.add_argument('--serif-regular');p.add_argument('--serif-bold');p.add_argument('--serif-regular-index',type=int);p.add_argument('--serif-bold-index',type=int);p.add_argument('--serif-fallback-regular');p.add_argument('--serif-fallback-bold');a=p.parse_args()
+def out_guard(path):
+ r=ROOT/'output'
+ try:rel=path.resolve().relative_to(r)
+ except ValueError:return path
+ if len(rel.parts)<2:raise SystemExit('Outputs go in output/<project>/<file>, one folder per project (scratch: output/_scratch/<task>/). Got '+str(path))
+ return path
+if a.out is None:a.out=ROOT/'output'/a.project.resolve().name/(a.project.resolve().name+'.html')
+a.out=out_guard(a.out)
 fonts_cfg=json.loads((ROOT/'brand/fonts.json').read_text(encoding='utf-8'))
 if not a.serif_regular and (ROOT/fonts_cfg['primary']['regular']).is_file(): a.serif_regular=str(ROOT/fonts_cfg['primary']['regular'])
 if not a.serif_bold and (ROOT/fonts_cfg['primary']['bold']).is_file(): a.serif_bold=str(ROOT/fonts_cfg['primary']['bold'])
@@ -58,3 +66,6 @@ assert not any('</script' in s.lower() for s in parts), 'Inline script closing t
 page='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+html.escape(job['title'])+'</title><style>html,body{margin:0;background:'+tokens['colors']['stage']+';height:100%;display:grid;place-items:center}canvas{width:min(100vw,133.333vh);height:auto;aspect-ratio:4/3;background:'+tokens['colors']['stage']+'}</style><canvas width="1920" height="1440"></canvas><script>\n'+'\n'.join(parts)+'\n</script></html>'
 if font_license: page=page.replace('</canvas><script>','</canvas>'+font_license+'<script>')
 a.out.parent.mkdir(parents=True,exist_ok=True);a.out.write_text(page,encoding='utf-8');print(a.out)
+import shutil
+if (a.project/'audio.json').is_file():shutil.copyfile(a.project/'audio.json',a.out.parent/'audio.json')
+elif (a.out.parent/'audio.json').is_file():(a.out.parent/'audio.json').unlink()

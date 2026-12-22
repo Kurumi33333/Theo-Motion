@@ -1,0 +1,9 @@
+{
+  "note": "Starter sound design for the neutral template (UI seconds). Re-time every cue to YOUR chapters and beats; keep it sparse. Library files come from assets/sfx (see assets/sfx/catalog.json); fallback keeps the project buildable without them.",
+  "cues": [
+    { "t": 0.08, "sfx": "sample", "file": "嗖嗖声/柔和转场音效.mp3", "start": 0.0, "dur": 1.3, "fallback": "intro_swell", "gain": 0.35 },
+    { "t": 3.00, "sfx": "sample", "file": "嗖嗖声/呼啸风声 01.wav", "start": 0.0, "dur": 1.0, "fallback": "intro_swell", "gain": 0.3 },
+    { "t": 7.00, "sfx": "sample", "file": "嗖嗖声/电影感梦幻倒叙呼啸转场.mp3", "start": 0.0, "dur": 1.5, "fallback": "intro_swell", "gain": 0.3 },
+    { "t": 8.20, "sfx": "soft_tap", "gain": 0.3 }
+  ]
+}

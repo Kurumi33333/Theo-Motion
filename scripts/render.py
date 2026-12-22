@@ -4,7 +4,12 @@ import argparse,base64,hashlib,io,json,math,shutil,subprocess,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from PIL import Image,ImageDraw
-p=argparse.ArgumentParser();p.add_argument('html',type=Path);p.add_argument('--out',type=Path,required=True);p.add_argument('--width',type=int,default=1920);p.add_argument('--fps',type=int,default=60);p.add_argument('--seconds',type=float);p.add_argument('--check-only',action='store_true');p.add_argument('--chromium');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('html',type=Path);p.add_argument('--out',type=Path);p.add_argument('--width',type=int,default=1920);p.add_argument('--fps',type=int,default=60);p.add_argument('--seconds',type=float);p.add_argument('--check-only',action='store_true');p.add_argument('--chromium');a=p.parse_args()
+if a.out is None:a.out=a.html.with_suffix('.mp4')
+_orp=Path(__file__).resolve().parents[1]/'output'
+try:_rel=a.out.resolve().relative_to(_orp)
+except ValueError:_rel=None
+if _rel is not None and len(_rel.parts)<2:p.error('outputs go in output/<project>/<file>, one folder per project (scratch: output/_scratch/<task>/)')
 if a.width%8 or a.width<320 or a.fps<=0: p.error('width must be divisible by 8, fps > 0')
 w=a.width;h=w*3//4;a.out.parent.mkdir(parents=True,exist_ok=True)
 ROOT=Path(__file__).resolve().parents[1]
@@ -23,9 +28,30 @@ contract=json.loads(subprocess.check_output([node_bin,str(ROOT/'scripts/anim_con
 inv=contract['inventory']
 assert not inv['missingDefinitions'],'Registered runtime API missing an implementation: '+', '.join(inv['missingDefinitions'])
 assert not inv['unregistered'],'Unregistered runtime function (register it in component-registry.json or add it to scripts/runtime_inventory.cjs INTERNAL with a reason): '+', '.join(inv['unregistered'])
+def find_chromium(explicit):
+ import os,glob
+ if explicit:return explicit
+ if os.environ.get('CHROMIUM_PATH'):return os.environ['CHROMIUM_PATH']
+ for n in ('chromium','chromium-browser','google-chrome','chrome'):
+  f=shutil.which(n)
+  if f:return f
+ home=Path.home();roots=[os.environ.get('PLAYWRIGHT_BROWSERS_PATH'),os.path.join(os.environ.get('LOCALAPPDATA',''),'ms-playwright'),str(home/'.cache'/'ms-playwright'),str(home/'Library'/'Caches'/'ms-playwright')]
+ pats=['chromium-*/chrome-win64/chrome.exe','chromium-*/chrome-win/chrome.exe','chromium-*/chrome-linux/chrome','chromium-*/chrome-mac/Chromium.app/Contents/MacOS/Chromium']
+ for r in roots:
+  if not r:continue
+  for pat in pats:
+   hits=sorted(glob.glob(os.path.join(r,pat)),key=lambda x:int(''.join(c for c in Path(x).parts[-3 if 'chrome-' in x else -2].split('-')[-1] if c.isdigit()) or 0),reverse=True)
+   if hits:return hits[0]
+ for f in (r'C:\Program Files\Google\Chrome\Application\chrome.exe',r'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'):
+  if os.path.exists(f):return f
+ return None
 # Text is already outlined at build time. Emoji icons may use platform fonts.
 with sync_playwright() as pw:
- browser=pw.chromium.launch(executable_path=a.chromium or shutil.which('chromium') or shutil.which('google-chrome'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ exe=find_chromium(a.chromium)
+ if not exe:
+  print('No Chromium found; installing Playwright Chromium once (python -m playwright install chromium)...',file=sys.stderr)
+  subprocess.run([sys.executable,'-m','playwright','install','chromium'],check=True)
+ browser=pw.chromium.launch(executable_path=exe,args=['--no-sandbox','--disable-dev-shm-usage'])
  page=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=1);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.set_content(a.html.read_text(encoding='utf-8').replace('<script>','<script>window.NO_PLAY=true;',1));page.evaluate('window.ready');page.evaluate('document.fonts.ready');page.evaluate('([w,h])=>{const c=document.querySelector("canvas");c.width=w;c.height=h}',[w,h]);d=page.evaluate('window.duration');assert d>0
  artifact=page.evaluate("""()=>{
@@ -106,4 +132,10 @@ with sync_playwright() as pw:
    proc.stdin.close();code=proc.wait()
   if code:raise RuntimeError('FFmpeg failed')
   probe=json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height,avg_frame_rate,nb_frames,codec_name,duration','-of','json',str(a.out)]));s=probe['streams'][0];assert (s['width'],s['height'],s['codec_name'])==(w,h,'h264') and int(s['nb_frames'])==n;print(json.dumps(probe,indent=2))
+  sheet=a.html.parent/'audio.json'
+  if sheet.is_file():  # optional sound effects: cue sheet next to the html (build.py copies it from the project)
+   wav=a.out.with_suffix('.sfx.wav');tmp=a.out.with_suffix('.mux.mp4')
+   subprocess.run([sys.executable,str(Path(__file__).with_name('sfx.py')),'mix',str(sheet),'--duration',f'{duration:.3f}','--out',str(wav)],check=True)
+   subprocess.run(['ffmpeg','-y','-hide_banner','-loglevel','error','-i',str(a.out),'-i',str(wav),'-c:v','copy','-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',str(tmp)],check=True)
+   tmp.replace(a.out);wav.unlink();print('AUDIO: sound effects muxed from '+str(sheet))
  browser.close();print('PASS: deterministic frames, no browser errors, storyboard saved')

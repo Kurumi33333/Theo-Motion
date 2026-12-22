@@ -1,0 +1,176 @@
+{
+  "note": "Cue sheet in UI time (seconds). 'sample' cues slice assets/sfx (the curated sound library, see catalog.json) and fall back to the synthesized effect in 'fallback' when a file is missing. Sparse on purpose: sfx.py rejects sheets that exceed its frequency, brightness, tonality, library-policy and loudness limits.",
+  "cues": [
+    {
+      "t": 0.08,
+      "sfx": "sample",
+      "file": "嗖嗖声/柔和转场音效.mp3",
+      "start": 0.0,
+      "dur": 1.3,
+      "fallback": "intro_swell",
+      "gain": 0.35
+    },
+    {
+      "t": 3.1,
+      "sfx": "die_roll",
+      "gain": 0.5
+    },
+    {
+      "t": 5.05,
+      "sfx": "ui_open",
+      "gain": 0.3
+    },
+    {
+      "t": 6.17,
+      "sfx": "typing",
+      "dur": 0.9,
+      "chars": 16,
+      "every": 2,
+      "gain": 0.32
+    },
+    {
+      "t": 7.43,
+      "sfx": "send_zip",
+      "gain": 0.35
+    },
+    {
+      "t": 8.35,
+      "sfx": "arrive_shimmer",
+      "gain": 0.3
+    },
+    {
+      "t": 11.2,
+      "sfx": "pick_lock",
+      "gain": 0.45
+    },
+    {
+      "t": 12.76,
+      "sfx": "sample",
+      "file": "嗖嗖声/真空抽吸呼啸转场.wav",
+      "start": 0.6,
+      "dur": 1.4,
+      "fallback": "split_whoosh",
+      "gain": 0.45
+    },
+    {
+      "t": 14.62,
+      "sfx": "ui_open",
+      "gain": 0.3
+    },
+    {
+      "t": 15.96,
+      "sfx": "typing",
+      "dur": 1.04,
+      "chars": 14,
+      "every": 2,
+      "gain": 0.32
+    },
+    {
+      "t": 17.41,
+      "sfx": "send_zip",
+      "gain": 0.35
+    },
+    {
+      "t": 18.26,
+      "sfx": "sample",
+      "file": "嗖嗖声/极速掠过扫音 015.mp3",
+      "start": 0.1,
+      "dur": 0.9,
+      "fallback": "spark_zip",
+      "gain": 0.25
+    },
+    {
+      "t": 19.67,
+      "sfx": "soft_tap",
+      "gain": 0.3
+    },
+    {
+      "t": 22.8,
+      "sfx": "sample",
+      "file": "嗖嗖声/呼啸风声扫音 07.mp3",
+      "start": 0.0,
+      "dur": 1.9,
+      "fallback": "relight_sweep",
+      "gain": 0.4
+    },
+    {
+      "t": 24.4,
+      "sfx": "sample",
+      "file": "自然/自然风声呼啸.wav",
+      "start": 1.2,
+      "dur": 2.0,
+      "fallback": "swell",
+      "gain": 0.3
+    },
+    {
+      "t": 25.97,
+      "sfx": "sample",
+      "file": "相机/相机快门声.m4a",
+      "start": 0.0,
+      "dur": 0.18,
+      "fallback": "scan_tick",
+      "gain": 0.3,
+      "lp": 2400,
+      "hp": 250,
+      "fade_in": 0.003,
+      "fade_out": 0.08
+    },
+    {
+      "t": 27.12,
+      "sfx": "sample",
+      "file": "相机/相机快门声.m4a",
+      "start": 0.0,
+      "dur": 0.18,
+      "fallback": "scan_tick",
+      "gain": 0.3,
+      "lp": 2400,
+      "hp": 250,
+      "fade_in": 0.003,
+      "fade_out": 0.08
+    },
+    {
+      "t": 28.37,
+      "sfx": "sample",
+      "file": "相机/相机快门声.m4a",
+      "start": 0.0,
+      "dur": 0.18,
+      "fallback": "scan_tick",
+      "gain": 0.3,
+      "lp": 2400,
+      "hp": 250,
+      "fade_in": 0.003,
+      "fade_out": 0.08
+    },
+    {
+      "t": 29.62,
+      "sfx": "sample",
+      "file": "相机/相机快门声.m4a",
+      "start": 0.0,
+      "dur": 0.18,
+      "fallback": "scan_tick",
+      "gain": 0.3,
+      "lp": 2400,
+      "hp": 250,
+      "fade_in": 0.003,
+      "fade_out": 0.08
+    },
+    {
+      "t": 30.97,
+      "sfx": "sample",
+      "file": "相机/相机快门声.m4a",
+      "start": 0.0,
+      "dur": 0.18,
+      "fallback": "scan_tick",
+      "gain": 0.3,
+      "lp": 2400,
+      "hp": 250,
+      "fade_in": 0.003,
+      "fade_out": 0.08
+    },
+    {
+      "t": 32.32,
+      "sfx": "clack",
+      "gain": 0.3
+    }
+  ]
+}

@@ -573,6 +573,12 @@ code{font-family:var(--type);letter-spacing:.02em}
    pillessTag("标签",322+dx,244,{size:112,fill:TOKENS.colors.blue,fg:TOKENS.colors.paper});
    pillessTag("标注",400-dx,428,{size:62,fill:TOKENS.colors.aqua,fg:TOKENS.colors.ink});
   },
+  solid_3d(t){
+   stage();
+   const K=[["crystal","概念"],["cube","单元"],["die","抽选"],["core","拆分"],["stack","层叠"],["pyramid","层级"],["cylinder","数据"],["sphere","整体"],["ring","循环"],["arrow","方向"],["gem","价值"],["voxels","像素"]];
+   const L=4.5,lt=t%L;
+   K.forEach((k,i)=>{const x=120+(i%4)*240,y=135+Math.floor(i/4)*230,d=(i%4)*.12;solid3d(k[0],x,y,40,22+Math.sin(t+i)*10,-30+t*30+i*20,6,1,{t:lt,start:.15+d,end:L-.1,from:[i%2?50:-50,0]});const a=ep(lt,.45+d,.7+d)*(1-S(lt,L-.4,L-.15));if(a>.005)alpha(a,()=>small(k[1],x,y+82,TOKENS.colors.paper,"center"))});
+  },
   dot_wave(t){
    stage();
    dotWave(304,132,352,456,t,{cols:30,rows:39,radius:26,seed:4217});

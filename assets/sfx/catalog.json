@@ -1,0 +1,483 @@
+{
+ "version": 1,
+ "policy": {
+  "allowed": [
+   "嗖嗖声",
+   "相机",
+   "氛围营造",
+   "自然"
+  ],
+  "reserve": [
+   "神圣"
+  ],
+  "excluded": [
+   "其他",
+   "城市"
+  ]
+ },
+ "dramatic_words": [
+  "史诗",
+  "惊悚",
+  "恐怖",
+  "暗黑",
+  "紧张",
+  "悬疑",
+  "重压",
+  "轰鸣",
+  "撞击",
+  "雷鸣",
+  "激光",
+  "警",
+  "野火",
+  "直升机",
+  "飞机",
+  "火箭",
+  "心跳",
+  "重低音",
+  "高能",
+  "戏剧",
+  "呼啸撞击"
+ ],
+ "files": {
+  "嗖嗖声/呼啸风声 01.wav": {
+   "category": "嗖嗖声",
+   "duration": 1.0,
+   "style": "neutral",
+   "peak": 0.966,
+   "lufs": -15.1,
+   "centroid_hz": 157,
+   "above_3k": 0.003,
+   "tonal_db": 21.7
+  },
+  "嗖嗖声/呼啸风声 02.wav": {
+   "category": "嗖嗖声",
+   "duration": 6.17,
+   "style": "neutral",
+   "peak": 0.988,
+   "lufs": -14.5,
+   "centroid_hz": 147,
+   "above_3k": 0.0,
+   "tonal_db": 41.2
+  },
+  "嗖嗖声/呼啸风声 03.mp3": {
+   "category": "嗖嗖声",
+   "duration": 1.44,
+   "style": "neutral",
+   "peak": 1.01,
+   "lufs": -11.7,
+   "centroid_hz": 144,
+   "above_3k": 0.005,
+   "tonal_db": 17.9
+  },
+  "嗖嗖声/呼啸风声扫音 07.mp3": {
+   "category": "嗖嗖声",
+   "duration": 1.92,
+   "style": "neutral",
+   "peak": 1.002,
+   "lufs": -13.5,
+   "centroid_hz": 160,
+   "above_3k": 0.0,
+   "tonal_db": 58.3
+  },
+  "嗖嗖声/快速挥鞭声 02.wav": {
+   "category": "嗖嗖声",
+   "duration": 0.55,
+   "style": "neutral",
+   "peak": 0.941,
+   "lufs": -13.8,
+   "centroid_hz": 904,
+   "above_3k": 0.05,
+   "tonal_db": 20.6
+  },
+  "嗖嗖声/极速掠过扫音 015.mp3": {
+   "category": "嗖嗖声",
+   "duration": 1.06,
+   "style": "neutral",
+   "peak": 0.803,
+   "lufs": -19.4,
+   "centroid_hz": 382,
+   "above_3k": 0.007,
+   "tonal_db": 25.7
+  },
+  "嗖嗖声/极速火箭破空呼啸声.wav": {
+   "category": "嗖嗖声",
+   "duration": 4.75,
+   "style": "dramatic",
+   "peak": 0.84,
+   "lufs": -11.5,
+   "centroid_hz": 216,
+   "above_3k": 0.009,
+   "tonal_db": 13.2
+  },
+  "嗖嗖声/柔和转场音效.mp3": {
+   "category": "嗖嗖声",
+   "duration": 7.0,
+   "style": "soft",
+   "peak": 0.944,
+   "lufs": -19.8,
+   "centroid_hz": 1026,
+   "above_3k": 0.0,
+   "tonal_db": 54.7
+  },
+  "嗖嗖声/球棒快速挥动声.wav": {
+   "category": "嗖嗖声",
+   "duration": 0.57,
+   "style": "neutral",
+   "peak": 1.0,
+   "lufs": -12.6,
+   "centroid_hz": 2344,
+   "above_3k": 0.279,
+   "tonal_db": 10.3
+  },
+  "嗖嗖声/电影感呼啸撞击音效.mp3": {
+   "category": "嗖嗖声",
+   "duration": 2.35,
+   "style": "dramatic",
+   "peak": 0.944,
+   "lufs": -11.3,
+   "centroid_hz": 353,
+   "above_3k": 0.004,
+   "tonal_db": 24.7
+  },
+  "嗖嗖声/电影感梦幻倒叙呼啸转场.mp3": {
+   "category": "嗖嗖声",
+   "duration": 1.7,
+   "style": "neutral",
+   "peak": 1.22,
+   "lufs": -13.0,
+   "centroid_hz": 737,
+   "above_3k": 0.011,
+   "tonal_db": 26.6
+  },
+  "嗖嗖声/电影级呼啸转场扫音.mp3": {
+   "category": "嗖嗖声",
+   "duration": 2.12,
+   "style": "neutral",
+   "peak": 0.853,
+   "lufs": -17.0,
+   "centroid_hz": 390,
+   "above_3k": 0.024,
+   "tonal_db": 20.4
+  },
+  "嗖嗖声/真空抽吸呼啸转场.wav": {
+   "category": "嗖嗖声",
+   "duration": 2.26,
+   "style": "neutral",
+   "peak": 0.938,
+   "lufs": -15.4,
+   "centroid_hz": 295,
+   "above_3k": 0.002,
+   "tonal_db": 25.6
+  },
+  "嗖嗖声/轰鸣呼啸重音掠过.mp3": {
+   "category": "嗖嗖声",
+   "duration": 2.43,
+   "style": "dramatic",
+   "peak": 0.669,
+   "lufs": -16.8,
+   "centroid_hz": 162,
+   "above_3k": 0.0,
+   "tonal_db": 29.9
+  },
+  "嗖嗖声/高能转场音效组合包 Vol.2.mp3": {
+   "category": "嗖嗖声",
+   "duration": 87.6,
+   "style": "dramatic",
+   "peak": 0.876,
+   "lufs": -16.5,
+   "centroid_hz": 982,
+   "above_3k": 0.093,
+   "tonal_db": 12.3
+  },
+  "氛围营造/史诗大片电影转场.wav": {
+   "category": "氛围营造",
+   "duration": 4.75,
+   "style": "dramatic",
+   "peak": 0.913,
+   "lufs": -16.7,
+   "centroid_hz": 754,
+   "above_3k": 0.022,
+   "tonal_db": 20.2
+  },
+  "氛围营造/史诗气势转场.mp3": {
+   "category": "氛围营造",
+   "duration": 2.59,
+   "style": "dramatic",
+   "peak": 1.096,
+   "lufs": -12.7,
+   "centroid_hz": 345,
+   "above_3k": 0.019,
+   "tonal_db": 21.1
+  },
+  "氛围营造/史诗管弦交响转场.wav": {
+   "category": "氛围营造",
+   "duration": 7.12,
+   "style": "dramatic",
+   "peak": 0.885,
+   "lufs": -13.6,
+   "centroid_hz": 611,
+   "above_3k": 0.003,
+   "tonal_db": 37.7
+  },
+  "氛围营造/心跳声 02.mp3": {
+   "category": "氛围营造",
+   "duration": 8.05,
+   "style": "dramatic",
+   "peak": 1.0,
+   "lufs": -13.1,
+   "centroid_hz": 76,
+   "above_3k": 0.0,
+   "tonal_db": 37.1
+  },
+  "氛围营造/戏剧张力转场.mp3": {
+   "category": "氛围营造",
+   "duration": 8.1,
+   "style": "dramatic",
+   "peak": 0.672,
+   "lufs": -21.5,
+   "centroid_hz": 125,
+   "above_3k": 0.001,
+   "tonal_db": 24.5
+  },
+  "氛围营造/暗黑惊悚恐怖扫音.wav": {
+   "category": "氛围营造",
+   "duration": 7.95,
+   "style": "dramatic",
+   "peak": 0.972,
+   "lufs": -14.5,
+   "centroid_hz": 606,
+   "above_3k": 0.015,
+   "tonal_db": 27.5
+  },
+  "氛围营造/电影感直升机引擎渐强起音.wav": {
+   "category": "氛围营造",
+   "duration": 13.43,
+   "style": "dramatic",
+   "peak": 0.887,
+   "lufs": -10.4,
+   "centroid_hz": 2626,
+   "above_3k": 0.341,
+   "tonal_db": 14.7
+  },
+  "氛围营造/电影感紧张重压心跳音效.mp3": {
+   "category": "氛围营造",
+   "duration": 6.84,
+   "style": "dramatic",
+   "peak": 0.584,
+   "lufs": -19.9,
+   "centroid_hz": 85,
+   "above_3k": 0.0,
+   "tonal_db": 30.9
+  },
+  "氛围营造/电影感钢琴重击悬疑重音.mp3": {
+   "category": "氛围营造",
+   "duration": 4.1,
+   "style": "dramatic",
+   "peak": 0.987,
+   "lufs": -14.2,
+   "centroid_hz": 122,
+   "above_3k": 0.0,
+   "tonal_db": 31.3
+  },
+  "氛围营造/电影级片头渐强起音 02.mp3": {
+   "category": "氛围营造",
+   "duration": 9.5,
+   "style": "neutral",
+   "peak": 0.933,
+   "lufs": -14.6,
+   "centroid_hz": 1631,
+   "above_3k": 0.169,
+   "tonal_db": 17.7
+  },
+  "氛围营造/电影级重低音轰鸣撞击.mp3": {
+   "category": "氛围营造",
+   "duration": 5.54,
+   "style": "dramatic",
+   "peak": 1.017,
+   "lufs": -13.1,
+   "centroid_hz": 106,
+   "above_3k": 0.0,
+   "tonal_db": 22.5
+  },
+  "氛围营造/脉冲重低音转场.wav": {
+   "category": "氛围营造",
+   "duration": 7.29,
+   "style": "dramatic",
+   "peak": 0.96,
+   "lufs": -13.6,
+   "centroid_hz": 118,
+   "above_3k": 0.0,
+   "tonal_db": 42.0
+  },
+  "氛围营造/野火蔓延张力渐强音.mp3": {
+   "category": "氛围营造",
+   "duration": 12.02,
+   "style": "dramatic",
+   "peak": 1.022,
+   "lufs": -13.7,
+   "centroid_hz": 2121,
+   "above_3k": 0.228,
+   "tonal_db": 18.8
+  },
+  "氛围营造/飞机掠过渐强起音.mp3": {
+   "category": "氛围营造",
+   "duration": 14.04,
+   "style": "dramatic",
+   "peak": 1.117,
+   "lufs": -8.6,
+   "centroid_hz": 2417,
+   "above_3k": 0.227,
+   "tonal_db": 12.9
+  },
+  "相机/相机单反快门声 02.mp3": {
+   "category": "相机",
+   "duration": 7.87,
+   "style": "neutral",
+   "peak": 0.602,
+   "lufs": -25.4,
+   "centroid_hz": 5494,
+   "above_3k": 0.655,
+   "tonal_db": 6.9
+  },
+  "相机/相机快门声.m4a": {
+   "category": "相机",
+   "duration": 0.88,
+   "style": "neutral",
+   "peak": 0.991,
+   "lufs": -23.1,
+   "centroid_hz": 5829,
+   "above_3k": 0.772,
+   "tonal_db": 15.4
+  },
+  "相机/相机闪光灯声.mp3": {
+   "category": "相机",
+   "duration": 1.75,
+   "style": "neutral",
+   "peak": 0.934,
+   "lufs": -18.1,
+   "centroid_hz": 3475,
+   "above_3k": 0.488,
+   "tonal_db": 11.4
+  },
+  "相机/经典高清相机闪光灯快门声.mp3": {
+   "category": "相机",
+   "duration": 2.93,
+   "style": "neutral",
+   "peak": 1.491,
+   "lufs": -17.9,
+   "centroid_hz": 7024,
+   "above_3k": 0.785,
+   "tonal_db": 9.5
+  },
+  "神圣/天使之音.mp3": {
+   "category": "神圣",
+   "duration": 18.31,
+   "style": "neutral",
+   "peak": 1.024,
+   "lufs": -6.5,
+   "centroid_hz": 899,
+   "above_3k": 0.003,
+   "tonal_db": 45.5
+  },
+  "神圣/短天使之音.mp3": {
+   "category": "神圣",
+   "duration": 3.06,
+   "style": "neutral",
+   "peak": 0.414,
+   "lufs": -18.4,
+   "centroid_hz": 910,
+   "above_3k": 0.001,
+   "tonal_db": 50.3
+  },
+  "神圣/神圣男声唱诵四小节.mp3": {
+   "category": "神圣",
+   "duration": 23.88,
+   "style": "neutral",
+   "peak": 0.707,
+   "lufs": -15.6,
+   "centroid_hz": 170,
+   "above_3k": 0.0,
+   "tonal_db": 35.6
+  },
+  "神圣/魔法展示扫音转场.wav": {
+   "category": "神圣",
+   "duration": 3.94,
+   "style": "neutral",
+   "peak": 0.731,
+   "lufs": -16.4,
+   "centroid_hz": 2173,
+   "above_3k": 0.142,
+   "tonal_db": 33.5
+  },
+  "神圣/魔法闪烁呼啸扫音.mp3": {
+   "category": "神圣",
+   "duration": 9.8,
+   "style": "neutral",
+   "peak": 1.174,
+   "lufs": -9.7,
+   "centroid_hz": 10867,
+   "above_3k": 0.988,
+   "tonal_db": 11.4
+  },
+  "自然/城市屋顶雨声环境音.mp3": {
+   "category": "自然",
+   "duration": 146.45,
+   "style": "neutral",
+   "peak": 0.333,
+   "lufs": -31.7,
+   "centroid_hz": 993,
+   "above_3k": 0.02,
+   "tonal_db": 19.1
+  },
+  "自然/室内环境雨声.mp3": {
+   "category": "自然",
+   "duration": 34.92,
+   "style": "neutral",
+   "peak": 0.133,
+   "lufs": -28.1,
+   "centroid_hz": 1971,
+   "above_3k": 0.234,
+   "tonal_db": 6.0
+  },
+  "自然/室外环境雨声.mp3": {
+   "category": "自然",
+   "duration": 30.15,
+   "style": "neutral",
+   "peak": 0.647,
+   "lufs": -20.3,
+   "centroid_hz": 3726,
+   "above_3k": 0.509,
+   "tonal_db": 9.0
+  },
+  "自然/电流滋滋嗡鸣声 01.mp3": {
+   "category": "自然",
+   "duration": 1.56,
+   "style": "neutral",
+   "peak": 0.357,
+   "lufs": -23.5,
+   "centroid_hz": 1813,
+   "above_3k": 0.172,
+   "tonal_db": 9.4
+  },
+  "自然/自然风声呼啸.wav": {
+   "category": "自然",
+   "duration": 3.94,
+   "style": "neutral",
+   "peak": 0.843,
+   "lufs": -11.5,
+   "centroid_hz": 682,
+   "above_3k": 0.067,
+   "tonal_db": 15.2
+  },
+  "自然/风声.mp3": {
+   "category": "自然",
+   "duration": 10.04,
+   "style": "neutral",
+   "peak": 0.084,
+   "lufs": -36.5,
+   "centroid_hz": 738,
+   "above_3k": 0.0,
+   "tonal_db": 44.6
+  }
+ }
+}

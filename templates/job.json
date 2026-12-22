@@ -6,8 +6,8 @@
   "background": "ascii-deconstruct",
   "hideHeaderZh": true,
   "chapters": [
-    { "start": 0.0, "en": "THE RESULT", "zh": "核心概念", "icon": "result", "wave": [480, 360, -8, 126, 1.1, 60, 0], "background": "ascii-deconstruct" },
-    { "start": 3.2, "en": "HOW IT WORKS", "zh": "原理拆解", "icon": "sequence", "wave": [500, 380, 20, 110, 1.06, 60, 0], "background": "ascii-deconstruct" },
-    { "start": 7.2, "en": "TAKEAWAY", "zh": "一句话", "icon": "focus", "wave": [480, 350, 0, 118, 1.08, 60, 0], "background": "ascii-deconstruct" }
+    { "start": 0.0, "en": "THE RESULT", "zh": "核心概念", "icon": "result", "wave": [620, 340, -30, 140, 1.12, 60, 0], "background": "ascii-deconstruct" },
+    { "start": 3.2, "en": "HOW IT WORKS", "zh": "原理拆解", "icon": "sequence", "wave": [450, 440, 70, 98, 1.08, 66, 0], "background": "ascii-deconstruct" },
+    { "start": 7.2, "en": "TAKEAWAY", "zh": "一句话", "icon": "focus", "wave": [600, 370, -220, 122, 1.1, 62, 0], "background": "ascii-deconstruct" }
   ]
 }

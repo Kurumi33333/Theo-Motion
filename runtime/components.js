@@ -193,6 +193,65 @@ const PROMPT_INPUT_PALETTE = Object.freeze({
 // pure-black obsidian surface, continuous circle -> iOS squircle capsule morph,
 // bottom-anchored upward growth, blue-dominant 4-color sparkle & rim bloom,
 // underdamped spring overshoot via tokens.motion.promptSpring and the shared springResponse().
+function solid3d(kind,cx,cy,radius,rxDeg,ryDeg,rzDeg,lit=1,m=null){
+ /* Reference-work 3D icons (drawDie3D / drawCube3D / drawTileStack3D / drawNormalCrystal3D) as one shared component.
+    Faces are lit in three hard brand-colour tiers; deconstruction = whole blocks split apart and linked (spread), never shattered faces.
+    m={t,start,end,from:[dx,dy]} adds the built-in entrance (tumble + two-hop bounce, spring spread, lock pop, idle breath) and exit (extra rotation, slide back, blocks fly apart). */
+ if(m&&m.t!=null){const tt=m.t,s0=m.start,e0=m.end,fr=m.from||[-68,0],outp=S(tt,e0-.3,e0),u=clamp((tt-s0)/.6),ro=out(u),a=ep(tt,s0,s0+.18)*(1-outp);
+  if(a<=.005)return;
+  const hop=u<1?(u<.58?Math.sin(u/.58*Math.PI)*.9*radius:Math.sin((u-.58)/.42*Math.PI)*.3*radius):0,lk=tt-s0-.6,pop=lk>=0?1+.1*(1-clamp(limitedSpring(lk))):1,br=lk>=0?Math.sin(lk*4.5)*3:0,spread=mix(.2,1,Math.min(1.08,Math.max(0,limitedSpring(tt-s0))))+.45*outp;
+  alpha(a,()=>solid3d(kind,cx+mix(fr[0],0,ro)+fr[0]*.5*outp,cy+mix(fr[1],0,ro)+fr[1]*.5*outp-hop+Math.sin(tt*2.6)*3,radius*pop,rxDeg+mix(-300,0,ro)+br+75*outp,ryDeg+mix(-420,0,ro)+br*.8-110*outp,rzDeg+mix(-150,0,ro)-45*outp,kind==='crystal'?lit*S(tt,s0+.3,s0+1):lit,{spread}));return}
+ const C=TOKENS.colors,spread=m&&m.spread!=null?m.spread:1;
+ const PAL={core:[C.aqua,C.oceanMid,C.cobaltStrong],part:[C.oceanMid,C.blue,C.cobaltStrong],base:[C.blue,C.cobaltStrong,C.ink],dark:[C.cobaltStrong,C.ink,C.ink]};
+ const EDGE={core:[C.paper,2.8],part:[C.aqua,2],base:[C.paper,2.2],dim:[C.dim,1.8]};
+ /* parts are convex: {v:[[x,y,z]...],f:[[i,j,k,...]...],cen?}; faces are oriented outward from the part centre */
+ const box=(x,y,z,sx,sy,sz,rz=0)=>{const co=Math.cos(rz),si=Math.sin(rz),v=[];for(const dz of[-1,1])for(const dy of[-1,1])for(const dx of[-1,1]){const px=dx*sx,py=dy*sy;v.push([x+px*co-py*si,y+px*si+py*co,z+dz*sz])}return {v,f:[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]]}};
+ const frustum=(n,r0,r1,y0,y1,x=0,z=0)=>{const v=[],f=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;v.push([x+Math.cos(a)*r0,y0,z+Math.sin(a)*r0])}for(let i=0;i<n;i++){const a=i/n*Math.PI*2;v.push([x+Math.cos(a)*r1,y1,z+Math.sin(a)*r1])}for(let i=0;i<n;i++)f.push([i,(i+1)%n,n+(i+1)%n,n+i]);f.push(Array.from({length:n},(_,i)=>i));if(r1>0)f.push(Array.from({length:n},(_,i)=>n+i));return {v,f}};
+ const icoHalves=()=>{const t=(1+Math.sqrt(5))/2,v0=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]],f0=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]],mid=new Map(),nv=v0.map(q=>{const l=Math.hypot(...q);return q.map(c=>c/l)}),get=(i,j)=>{const k=i<j?i+'_'+j:j+'_'+i;if(!mid.has(k)){const q=[0,1,2].map(c=>(nv[i][c]+nv[j][c])/2),l=Math.hypot(...q);nv.push(q.map(c=>c/l));mid.set(k,nv.length-1)}return mid.get(k)},up=[],dn=[];for(const[a,b,c]of f0){const ab=get(a,b),bc=get(b,c),ca=get(c,a);for(const f of[[a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca]])((nv[f[0]][1]+nv[f[1]][1]+nv[f[2]][1])<0?up:dn).push(f)}return [{v:nv,f:up,cen:[0,0,0]},{v:nv,f:dn,cen:[0,0,0]}]};
+ const head=()=>{const q=frustum(4,.78,0,-.15,1.1),co=0,si=-1;return {v:q.v.map(p=>[p[0]*co-p[1]*si,p[0]*si+p[1]*co,p[2]]),f:q.f}};
+ const P=(p,pal,ed,off=[0,0,0],o={})=>({p,pal,ed,off,...o});
+ const KINDS={
+  crystal:()=>({pc:[P(frustum(4,1,0,0,-1.22),'core','core',[0,-.18,0]),P(frustum(4,1,0,0,1.22),'part','part',[0,.18,0])],lk:[[0,1]]}),
+  cube:()=>({pc:[P(box(0,0,0,1,1,1),'core','core',[0,0,0],{hero:1})],lk:[]}),
+  die:()=>({pc:[P(box(0,0,0,1,1,1),'base','base',[0,0,0],{hero:1,pips:true})],lk:[]}),
+  core:()=>({pc:[P(box(0,0,0,.62,.62,.62),'core','core'),P(box(0,0,0,.28,.28,.28),'part','part',[-1.3,-1.15,0]),P(box(0,0,0,.28,.28,.28),'part','part',[1.35,-1.05,0]),P(box(0,0,0,.28,.28,.28),'part','part',[1.25,1.2,0])],lk:[[0,1],[0,2],[0,3]]}),
+  stack:()=>({pc:[P(box(0,0,0,1.05,.17,1.05),'base','dim',[0,.78,0]),P(box(0,0,0,.9,.17,.9),'part','base',[0,0,0]),P(box(0,0,0,.72,.17,.72),'core','part',[0,-.78,0])],lk:[]}),
+  pyramid:()=>({pc:[P(frustum(4,1.3,1,.95,.35),'base','base',[0,.3,0]),P(frustum(4,.95,.62,.3,-.3),'part','part',[0,0,0]),P(frustum(4,.55,0,-.35,-1.1),'core','core',[0,-.3,0])],lk:[]}),
+  cylinder:()=>({pc:[P(frustum(14,.95,.95,.25,.85),'base','base',[0,.35,0]),P(frustum(14,.95,.95,-.3,.3),'part','part',[0,0,0]),P(frustum(14,.95,.95,-.85,-.25),'core','core',[0,-.35,0])],lk:[]}),
+  sphere:()=>{const h=icoHalves();return {pc:[P(h[0],'core','core',[0,-.24,0]),P(h[1],'part','part',[0,.24,0])],lk:[[0,1]]}},
+  ring:()=>({pc:Array.from({length:8},(_,i)=>{const a=i/8*Math.PI*2,r=1.1;return P(box(Math.cos(a)*r,Math.sin(a)*r,0,.36,.2,.26,a+Math.PI/2),i%2?'base':'part',i%2?'base':'part',[Math.cos(a)*.22,Math.sin(a)*.22,0])}),lk:Array.from({length:8},(_,i)=>[i,(i+1)%8])}),
+  arrow:()=>({pc:[P(box(-.55,0,0,.8,.24,.24),'base','base',[-.3,0,0]),P(head(),'core','core',[.34,0,0])],lk:[[0,1]]}),
+  gem:()=>({pc:[P(frustum(8,.62,1.05,-.78,-.12),'core','core',[0,-.15,0]),P(frustum(8,1.05,0,-.12,1.15),'part','part',[0,.15,0])],lk:[[0,1]]}),
+  voxels:()=>({pc:[[-.84,.84,.5,'core'],[0,.84,.36,'part'],[.84,.84,.46,'base'],[0,0,.5,'part'],[.84,0,.3,'base'],[.84,-.84,.42,'core']].map(([x,y,r,pl])=>P(box(x,y,0,r,r,r),pl,pl,[x*.35,y*.35,0])),lk:[]})
+ };
+ const K=(KINDS[kind]||KINDS.crystal)(),rad=Math.PI/180,ax=rxDeg*rad,ay=ryDeg*rad,az=rzDeg*rad;
+ const cxA=Math.cos(ax),sxA=Math.sin(ax),cyA=Math.cos(ay),syA=Math.sin(ay),czA=Math.cos(az),szA=Math.sin(az);
+ const rot=q=>{const y1=q[1]*cxA-q[2]*sxA,z1=q[1]*sxA+q[2]*cxA,x2=q[0]*cyA+z1*syA,z2=-q[0]*syA+z1*cyA;return [x2*czA-y1*szA,x2*szA+y1*czA,z2]};
+ const proj=q=>{const k=4.6/(4.4-q[2]);return [cx+q[0]*radius*k,cy+q[1]*radius*k,k]};
+ const Ld=[-.38,-.52,.76],cen=vs=>[0,1,2].map(i=>vs.reduce((t,q)=>t+q[i],0)/vs.length),faces=[],centers=[],PIPS=[1,6,2,5,4,3],PM={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
+ K.pc.forEach((pc,pi)=>{
+  const o=pc.off.map(c=>c*spread),vs=pc.p.v.map(q=>[q[0]+o[0],q[1]+o[1],q[2]+o[2]]),pcen=pc.p.cen?pc.p.cen.map((c,i)=>c+o[i]):cen(vs),pal=PAL[pc.pal],ed=EDGE[pc.ed];
+  centers.push(rot(cen(vs)));
+  pc.p.f.forEach((ids,fi)=>{
+   const fv=ids.map(i=>vs[i]),a=fv[0],b=fv[1],d=fv[2],e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],e2=[d[0]-a[0],d[1]-a[1],d[2]-a[2]];
+   let n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];const nl=Math.hypot(...n);if(nl<1e-6)return;n=n.map(c=>c/nl);
+   const fc=cen(fv);if(n[0]*(fc[0]-pcen[0])+n[1]*(fc[1]-pcen[1])+n[2]*(fc[2]-pcen[2])<0)n=n.map(c=>-c);
+   const rn=rot(n);if(rn[2]<=.03)return;
+   const rv=fv.map(rot),nd=Math.max(0,rn[0]*Ld[0]+rn[1]*Ld[1]+rn[2]*Ld[2])*(.25+.75*clamp(lit)),isHero=pc.hero===fi;
+   const col=isHero?C.oceanMid:(nd>.62?pal[0]:nd>.3?pal[1]:pal[2]),f={pts:rv.map(proj),col,ec:isHero?C.aqua:ed[0],ew:isHero?3.2:ed[1],z:rv.reduce((t,q)=>t+q[2],0)/rv.length,pips:[]};
+   if(pc.pips&&fv.length===4){const uV=[0,1,2].map(i=>(fv[1][i]-fv[0][i])/2),vV=[0,1,2].map(i=>(fv[3][i]-fv[0][i])/2),ce=cen(fv);
+    for(const[pu,pv]of PM[PIPS[fi]]){const q=proj(rot([0,1,2].map(i=>ce[i]+uV[i]*pu*.48+vV[i]*pv*.48)));f.pips.push([q[0],q[1],5.6*q[2]*(radius/40)*Math.sqrt(Math.max(.25,rn[2]))])}f.pc=isHero?C.aqua:C.paper}
+   faces.push(f);
+  });
+ });
+ for(const[i,j]of K.lk){const p=proj(centers[i]),q=proj(centers[j]);line(p[0],p[1],q[0],q[1],C.aqua,1.8)}
+ faces.sort((p,q)=>p.z-q.z);
+ for(const f of faces){
+  poly(f.pts,f.col);
+  for(let i=0;i<f.pts.length;i++){const q=f.pts[(i+1)%f.pts.length];line(f.pts[i][0],f.pts[i][1],q[0],q[1],f.ec,f.ew)}
+  for(const p of f.pips)circ(p[0],p[1],p[2],f.pc);
+ }
+}
 function promptInput(cx,bottomY,t,{width=656,prompt='按照此风格给我做一个草地的变体。',model='Nano Banana 3',refLabel='母版_土地.png',refImage=null,showRef=true,loop=4.6,seed=7}={}){
  const PAL=PROMPT_INPUT_PALETTE;
  const spToken=TOKENS.motion.promptSpring;

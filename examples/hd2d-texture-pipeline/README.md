@@ -28,14 +28,14 @@
 
 ## 本地校验与构建
 
-在仓库根目录 `D:\Code_project\Theo-Motion` 执行：
+在仓库根目录执行：
 
 ```bash
 npm test
 node scripts/gate.cjs plan examples/hd2d-texture-pipeline
 node scripts/gate.cjs code examples/hd2d-texture-pipeline
-python scripts/build.py examples/hd2d-texture-pipeline --out output/hd2d-texture-pipeline-official.html
-python scripts/render.py output/hd2d-texture-pipeline-official.html --out output/hd2d-texture-pipeline-official.mp4 --check-only --width 960
+python scripts/build.py examples/hd2d-texture-pipeline --out output/hd2d-texture-pipeline/hd2d-texture-pipeline.html
+python scripts/render.py output/hd2d-texture-pipeline/hd2d-texture-pipeline.html --out output/hd2d-texture-pipeline/hd2d-texture-pipeline.mp4 --check-only --width 960
 ```
 
 如需导出最终 MP4，去掉 `--check-only` 即可。若本地没有 Playwright 默认 Chromium，追加 `--chromium "<路径>"` 指定 Chrome / Edge。

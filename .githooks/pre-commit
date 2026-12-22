@@ -1,0 +1,11 @@
+#!/bin/sh
+# Refuses commits that carry build output, rendered media, personal paths, oversize files,
+# or a work (projects/<name>) that the gate BLOCKs.
+node scripts/test_repo_hygiene.cjs || exit 1
+for p in $(git diff --cached --name-only | sed -n 's#^\(projects/[^/]*\)/.*#\1#p' | sort -u); do
+  [ -f "$p/job.json" ] || continue
+  if ! node scripts/gate.cjs code "$p" --user-unavailable >/dev/null 2>&1; then
+    echo "pre-commit: gate BLOCKs $p (run: node scripts/gate.cjs code $p --user-unavailable)"
+    exit 1
+  fi
+done

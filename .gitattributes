@@ -9,3 +9,7 @@ brand/*.css text eol=lf
 examples/*/vendor/* text eol=lf
 *.otf binary
 *.woff2 binary
+*.wav binary
+*.mp3 binary
+*.m4a binary
+*.ogg binary

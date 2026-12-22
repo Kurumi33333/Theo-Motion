@@ -1,0 +1,15 @@
+{
+  "title": "什么是完美像素",
+  "series": "PIXEL / PERFECT 04",
+  "style": "geometry-plates",
+  "duration": 33.6,
+  "background": "ascii-deconstruct",
+  "hideHeaderZh": true,
+  "chapters": [
+    { "start": 0.0, "en": "PERFECT PIXEL", "zh": "完美像素", "icon": "result", "wave": [670, 350, -12, 145, 1.12, 60, 0], "background": "ascii-deconstruct" },
+    { "start": 7.4, "en": "NEAREST / LINEAR", "zh": "最近邻", "icon": "split", "wave": [440, 455, 80, 98, 1.08, 70, 0], "background": "ascii-deconstruct" },
+    { "start": 15.0, "en": "INTEGER SCALE", "zh": "整数倍", "icon": "transform", "wave": [640, 310, -210, 126, 1.12, 64, 0], "background": "ascii-deconstruct" },
+    { "start": 22.4, "en": "PIXEL ALIGNMENT", "zh": "像素对齐", "icon": "grid", "wave": [350, 440, 60, 92, 1.1, 76, 0], "background": "ascii-deconstruct" },
+    { "start": 28.6, "en": "TAKEAWAY", "zh": "一句话", "icon": "focus", "wave": [600, 370, -120, 122, 1.1, 62, 0], "background": "ascii-deconstruct" }
+  ]
+}

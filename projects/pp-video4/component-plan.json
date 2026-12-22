@@ -1,0 +1,14 @@
+{
+  "elements": [
+    {
+      "id": "pixels",
+      "role": "concept_visual",
+      "mode": "new",
+      "reason": "Project-local pixel diagrams drawn with rect/line/clip directly on the canvas: a sprite on a lattice with a magnifier lens, nearest vs bilinear upscaling computed from the real sampling formulas, integer vs fractional scale segment widths, and a one-pixel line at whole vs half-pixel positions. No registered component covers resampling diagrams.",
+      "dependencies": [],
+      "onboarding": "prototype-only"
+    },
+    { "id": "hero_solid", "role": "solid_3d", "mode": "reuse", "api": "solid3d" },
+    { "id": "caption", "role": "text", "mode": "reuse", "api": "text" }
+  ]
+}

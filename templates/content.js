@@ -101,6 +101,13 @@ function drawContent(t) {
     }
   });
 
+  element('hero_solid', () => {
+    // Text close-up subject: a lit 3D solid beside the hero word (swap kind: 'crystal' | 'cube' | 'slab' to suit the topic)
+    if (t < 3.20) {
+      solid3d('crystal', 700, 330, 120, 18 + t * 20, -30 + t * 60, 8, 1, { t, start: 0.20, end: 3.16, from: [60, 0] });
+    }
+  });
+
   element('caption', () => {
     // Beat 1 copy: one 46px line + the 116px hero word
     if (t < 3.20) {
