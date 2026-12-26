@@ -10,7 +10,12 @@ Cue sheet (audio.json):
   {"cues":[{"t":3.1,"sfx":"die_roll","gain":0.8},
            {"t":6.17,"sfx":"typing","dur":0.9,"chars":16,"every":2,"gain":0.5}]}
 
-Frequency is constrained on purpose (see BUDGET): the mixer refuses a cue sheet that is too busy.
+Two profiles (audio.json "profile", default "ambient"):
+  ambient  the quiet bed under the picture: sparse cues, equal loudness, soft and dark.
+  impact   a layered hit mix (combat / action): raw library layers whose gains are absolute,
+           stacks of layers that count as one accent, no band filter, mastered hot.
+
+Frequency is constrained on purpose (see BUDGET / IMPACT_BUDGET): the mixer refuses a cue sheet that is too busy.
 """
 import argparse, json, math, sys
 from pathlib import Path
@@ -55,6 +60,28 @@ def tonality_db(x):
 _K1 = ([1.53512485958697, -2.69169618940638, 1.19839281085285], [1.0, -1.69065929318241, 0.73248077421585])
 _K2 = ([1.0, -2.0, 1.0], [1.0, -1.99004745483398, 0.99007225036621])
 LEVEL = {"target_lufs": -30.0, "ceiling_db": -12.0}   # quiet bed under the picture; peaks never above -12 dBFS
+
+# --- impact profile: layered hit mix -----------------------------------------------------------------
+# A hit is a stack of raw library layers (swing, slash, wood, impacts, boom) at their own gains, plus
+# whooshes between hits. Layers are not equalised: gain is the layer's absolute place in the hit.
+IMPACT_LEVEL = {"target_lufs": -16.5, "ceiling_db": -0.6}  # pre-limiter target; dense peaks land the master near -17.8 LUFS
+IMPACT_BRIGHT = {"max_centroid_hz": 9000, "max_share_above_3k": 0.87, "max_tonal_db": 70}  # a blade shing is allowed; hiss and ringing are not
+IMPACT_BUDGET = {
+    "stack": 0.6,                 # cues less than this after the previous cue belong to the same accent (one hit stack)
+    "max_layers": 16,             # cues in one accent (eight hit layers plus their whooshes)
+    "max_accents_per_s": 1 / 1.5, # accents per second, averaged over the work (same pace as the ambient bed)
+    "max_accents_per_10s": 10,
+}
+PROFILES = {
+    "ambient": {"budget": BUDGET, "equal_loudness": True, "level": LEVEL, "bright": BRIGHT, "master": {"hp": 70, "lp": 6000}},
+    "impact": {"budget": IMPACT_BUDGET, "equal_loudness": False, "level": IMPACT_LEVEL, "bright": IMPACT_BRIGHT, "master": None},
+}
+
+
+def waived(cue, flag):
+    """allow_dramatic / allow_bright only count when the cue also carries a written reason."""
+    r = cue.get("reason")
+    return bool(cue.get(flag)) and isinstance(r, str) and bool(r.strip())
 
 
 def k_weight(x):
@@ -428,6 +455,27 @@ def r_sample(rng, cue):
     return room_stereo(y, rng)
 
 
+def layer_slice(cue):
+    """Impact profile: a raw library slice placed as recorded — no high-pass, no room, no loudness
+    normalisation (the sub-bass and the attack are the material). Only the cut edges are faded."""
+    x = load_sample(cue["file"])
+    a = int(float(cue.get("start", 0)) * SR)
+    b = min(len(x), a + int(float(cue["dur"]) * SR))
+    y = x[a:b].copy()
+    n = len(y)
+    fi = min(n, int(float(cue.get("fade_in", 0.002)) * SR))
+    fo = min(n, int(float(cue.get("fade_out", 0.04)) * SR))
+    if fi:
+        y[:fi] *= np.linspace(0, 1, fi)[:, None]
+    if fo:
+        y[-fo:] *= np.linspace(1, 0, fo)[:, None]
+    if cue.get("hp"):
+        y = np.stack([sos_filter(y[:, k], "hp", float(cue["hp"]), 2) for k in range(2)], axis=1)
+    if cue.get("lp"):
+        y = np.stack([sos_filter(y[:, k], "lp", float(cue["lp"]), 2) for k in range(2)], axis=1)
+    return y
+
+
 RENDER = {
     "intro_swell": r_intro_swell, "die_roll": r_die_roll, "ui_open": r_ui_open, "send_zip": r_send_zip,
     "arrive_shimmer": r_arrive_shimmer, "pick_lock": r_pick_lock, "split_whoosh": r_split_whoosh,
@@ -459,21 +507,53 @@ def room_stereo(buf, rng):
 
 
 # --- budget validation -----------------------------------------------------------------------
-def validate(cues, duration):
-    errs = []
+def accents(cues):
+    """Group non-typing cues into accents: a cue that starts less than `stack` seconds after the
+    previous one is another layer of the same hit; a longer pause opens a new accent."""
     plain = sorted((c for c in cues if c["sfx"] != "typing"), key=lambda c: c["t"])
+    groups = []
+    for c in plain:
+        if groups and c["t"] - groups[-1][-1]["t"] < IMPACT_BUDGET["stack"]:
+            groups[-1].append(c)
+        else:
+            groups.append([c])
+    return groups
+
+
+def validate(cues, duration, profile="ambient"):
+    errs = []
+    if profile not in PROFILES:
+        return ["unknown profile '%s' (known: %s)" % (profile, ", ".join(sorted(PROFILES)))]
+    for c in cues:
+        if c["sfx"] != "typing" and c["sfx"] not in RENDER:
+            errs.append("unknown sfx '%s' (known: %s)" % (c["sfx"], ", ".join(sorted(RENDER))))
+    if profile == "impact":
+        groups = accents(cues)
+        for g in groups:
+            if len(g) > IMPACT_BUDGET["max_layers"]:
+                errs.append("%d cues stacked from %.2fs (max %d layers per accent)" % (len(g), g[0]["t"], IMPACT_BUDGET["max_layers"]))
+        if duration and len(groups) / duration > IMPACT_BUDGET["max_accents_per_s"] + 1e-9:
+            errs.append("%d accents in %.1fs exceeds %.2f accents/s (one accent per %.1fs)" % (len(groups), duration, IMPACT_BUDGET["max_accents_per_s"], 1 / IMPACT_BUDGET["max_accents_per_s"]))
+        starts = [g[0]["t"] for g in groups]
+        for t0 in starts:
+            k = sum(1 for t in starts if t0 <= t < t0 + 10)
+            if k > IMPACT_BUDGET["max_accents_per_10s"]:
+                errs.append("%d accents within 10s of %.2f (max %d)" % (k, t0, IMPACT_BUDGET["max_accents_per_10s"]))
+                break
+    else:
+        plain = sorted((c for c in cues if c["sfx"] != "typing"), key=lambda c: c["t"])
+        for a, b in zip(plain, plain[1:]):
+            if b["t"] - a["t"] < BUDGET["min_gap"]:
+                errs.append("cues %s@%.2f and %s@%.2f are %.2fs apart (min %.1fs)" % (a["sfx"], a["t"], b["sfx"], b["t"], b["t"] - a["t"], BUDGET["min_gap"]))
+        if duration and len(plain) / duration > BUDGET["max_density"] + 1e-9:
+            errs.append("%d non-typing cues in %.1fs exceeds %.2f cues/s" % (len(plain), duration, BUDGET["max_density"]))
+        major = [c["t"] for c in plain if c.get("gain", 1) >= 0.6]
+        for t0 in major:
+            k = sum(1 for t in major if t0 <= t < t0 + 10)
+            if k > BUDGET["max_major_per_10s"]:
+                errs.append("%d loud cues (gain>=0.6) within 10s of %.2f (max %d)" % (k, t0, BUDGET["max_major_per_10s"]))
+                break
     typing = sorted((c for c in cues if c["sfx"] == "typing"), key=lambda c: c["t"])
-    for a, b in zip(plain, plain[1:]):
-        if b["t"] - a["t"] < BUDGET["min_gap"]:
-            errs.append("cues %s@%.2f and %s@%.2f are %.2fs apart (min %.1fs)" % (a["sfx"], a["t"], b["sfx"], b["t"], b["t"] - a["t"], BUDGET["min_gap"]))
-    if duration and len(plain) / duration > BUDGET["max_density"] + 1e-9:
-        errs.append("%d non-typing cues in %.1fs exceeds %.2f cues/s" % (len(plain), duration, BUDGET["max_density"]))
-    major = [c["t"] for c in plain if c.get("gain", 1) >= 0.6]
-    for t0 in major:
-        k = sum(1 for t in major if t0 <= t < t0 + 10)
-        if k > BUDGET["max_major_per_10s"]:
-            errs.append("%d loud cues (gain>=0.6) within 10s of %.2f (max %d)" % (k, t0, BUDGET["max_major_per_10s"]))
-            break
     for c in typing:
         keys = max(1, int(c["chars"]) // max(1, int(c.get("every", 2))))
         if keys > BUDGET["typing_max_keys"]:
@@ -483,9 +563,6 @@ def validate(cues, duration):
     for a, b in zip(typing, typing[1:]):
         if b["t"] - (a["t"] + float(a["dur"])) < BUDGET["typing_min_gap"]:
             errs.append("typing passages @%.2f and @%.2f are too close (min gap %.1fs)" % (a["t"], b["t"], BUDGET["typing_min_gap"]))
-    for c in cues:
-        if c["sfx"] != "typing" and c["sfx"] not in RENDER:
-            errs.append("unknown sfx '%s' (known: %s)" % (c["sfx"], ", ".join(sorted(RENDER))))
     return errs
 
 
@@ -503,33 +580,43 @@ def _equal_loudness(s):
     return s * (0.07 / rms)
 
 
-def mix(cues, duration, seed=1, audit=None, level=None):
+def mix(cues, duration, seed=1, audit=None, level=None, profile="ambient"):
+    prof = PROFILES[profile]
+    br = prof["bright"]
     n = int((duration + 2.0) * SR)
     out = np.zeros((n, 2))
     for idx, c in enumerate(cues):
         rng = _rng(seed * 1000 + idx)
-        try:
-            s = render_typing(rng, c) if c["sfx"] == "typing" else RENDER[c["sfx"]](rng, c)
-        except FileNotFoundError:
-            if not c.get("fallback"):
-                raise
-            s = RENDER[c["fallback"]](rng, c)
-        s = _equal_loudness(s)                                    # every cue starts at the same perceived level; gain sets its place in the mix
+        if profile == "impact" and c["sfx"] == "sample":
+            s = layer_slice(c)
+        else:
+            try:
+                s = render_typing(rng, c) if c["sfx"] == "typing" else RENDER[c["sfx"]](rng, c)
+            except FileNotFoundError:
+                if not c.get("fallback"):
+                    raise
+                s = RENDER[c["fallback"]](rng, c)
+        if prof["equal_loudness"]:
+            s = _equal_loudness(s)                                # every cue starts at the same perceived level; gain sets its place in the mix
         if audit is not None:
             cen, hi = brightness(s)
             ton = tonality_db(s)
-            if ton > BRIGHT["max_tonal_db"] and not c.get("allow_bright"):
-                audit.append("%s@%.2f rings like a bell/ding: tonal peak %.0f dB above the spectrum floor (max %d)" % (c["sfx"], c["t"], ton, BRIGHT["max_tonal_db"]))
-            if (cen > BRIGHT["max_centroid_hz"] or hi > BRIGHT["max_share_above_3k"]) and not c.get("allow_bright"):
-                audit.append("%s@%.2f is too bright: centroid %.0f Hz (max %d), %.0f%% above 3 kHz (max %.0f%%)" % (c["sfx"], c["t"], cen, BRIGHT["max_centroid_hz"], hi * 100, BRIGHT["max_share_above_3k"] * 100))
+            ok = waived(c, "allow_bright")
+            if ton > br["max_tonal_db"] and not ok:
+                audit.append("%s@%.2f rings like a bell/ding: tonal peak %.0f dB above the spectrum floor (max %d)" % (c["sfx"], c["t"], ton, br["max_tonal_db"]))
+            if (cen > br["max_centroid_hz"] or hi > br["max_share_above_3k"]) and not ok:
+                audit.append("%s@%.2f is too bright: centroid %.0f Hz (max %d), %.0f%% above 3 kHz (max %.0f%%)" % (c["sfx"], c["t"], cen, br["max_centroid_hz"], hi * 100, br["max_share_above_3k"] * 100))
         g = float(c.get("gain", 1.0))
         i = int(max(0, c["t"]) * SR)
         j = min(n, i + len(s))
         out[i:j] += s[: j - i] * g
     out = out[: int(duration * SR)]
-    # master: remove rumble and sizzle, set the integrated loudness of the whole bed, then limit softly
-    lv = dict(LEVEL, **(level or {}))
-    out = np.stack([sos_filter(sos_filter(out[:, k], "hp", 70, 2), "lp", 6000, 2) for k in range(2)], axis=1)
+    # master: ambient removes rumble and sizzle; impact keeps the raw spectrum (sub-bass and transients stay aligned)
+    if prof["master"]:
+        hp, lp = prof["master"]["hp"], prof["master"]["lp"]
+        out = np.stack([sos_filter(sos_filter(out[:, k], "hp", hp, 2), "lp", lp, 2) for k in range(2)], axis=1)
+    # set the integrated loudness of the whole bed, then limit softly
+    lv = dict(prof["level"], **(level or {}))
     cur = lufs(out)
     out = out * 10 ** ((lv["target_lufs"] - cur) / 20)
     out = limit(out, lv["ceiling_db"])
@@ -558,7 +645,10 @@ def check_sheet(path, duration):
             issues.append({"code": "AUDIO_SHEET", "msg": "cue needs t within the work and an sfx: %s" % json.dumps(c, ensure_ascii=False)})
     if issues:
         return issues
-    for e in validate(cues, duration):
+    profile = sheet.get("profile", "ambient")
+    if profile not in PROFILES:
+        return [{"code": "AUDIO_SHEET", "msg": "unknown profile '%s' (known: %s)" % (profile, ", ".join(sorted(PROFILES)))}]
+    for e in validate(cues, duration, profile):
         issues.append({"code": "AUDIO_BUDGET", "msg": e})
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import sfx_library
@@ -572,7 +662,7 @@ def check_sheet(path, duration):
     _LIB["root"] = sheet.get("library")
     bright = []
     try:
-        mix(cues, duration, audit=bright, level=sheet.get("level"))
+        mix(cues, duration, audit=bright, level=sheet.get("level"), profile=profile)
     except Exception as e:
         return [{"code": "AUDIO_RENDER", "msg": str(e)}]
     return [{"code": "AUDIO_HARSH", "msg": b} for b in bright]
@@ -606,12 +696,13 @@ def main():
     sheet = json.loads(a.audio.read_text(encoding="utf-8"))
     _LIB["root"] = sheet.get("library")
     cues = sheet["cues"]
-    errs = validate(cues, a.duration)
+    profile = sheet.get("profile", "ambient")
+    errs = validate(cues, a.duration, profile)
     if errs:
         print("AUDIO BUDGET FAILED:\n  " + "\n  ".join(errs), file=sys.stderr); sys.exit(1)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     bright = []
-    data = mix(cues, a.duration, audit=bright, level=sheet.get("level"))
+    data = mix(cues, a.duration, audit=bright, level=sheet.get("level"), profile=profile)
     if bright:
         print("AUDIO TOO BRIGHT (harsh sounds are not allowed):\n  " + "\n  ".join(bright), file=sys.stderr); sys.exit(1)
     write_wav(a.out, data)

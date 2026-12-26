@@ -1,0 +1,24 @@
+{
+  "elements": [
+    {
+      "id": "combat_stage",
+      "role": "concept_visual",
+      "mode": "new",
+      "reason": "Project-local 2D combat hit-feel stage: sumi-e finisher freeze frames, sword arc/slash, afterimage, hit flash, screen shake, particles, knockback, camera push, crit strike and ink-freeze beats drawn with pixel-stage offscreen buffers.",
+      "dependencies": [],
+      "onboarding": "prototype-only"
+    },
+    {
+      "id": "hero_solid",
+      "role": "solid_3d",
+      "mode": "reuse",
+      "api": "solid3d"
+    },
+    {
+      "id": "caption",
+      "role": "text",
+      "mode": "reuse",
+      "api": "text"
+    }
+  ]
+}

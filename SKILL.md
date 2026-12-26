@@ -3,7 +3,7 @@ name: motionkit
 description: Create consistent MG educational videos and technical explainers on the theoryu. brand system with reusable motion components, ASCII 3D backgrounds, hard density and self-check gates, and deterministic HTML-to-MP4 export.
 compatibility: Node 18+, npm, Python 3.10+, Playwright Chromium, Pillow, fontTools[woff], FFmpeg and ffprobe. Fonts are vendored.
 metadata:
-  version: "1.38.0"
+  version: "1.39.0"
   author: "theo"
 ---
 # theoryu. motion
@@ -29,7 +29,7 @@ Executable production system, not a style prompt. Visual authority: `brand/theor
    - Prefer registered components over a custom diagram when the topic matches their `whenToUse`; a prototype-only element is the exception.
 3. Before authoring read the pitfall list in [docs/constraints.md](docs/constraints.md) (draw only inside `element()`, no runtime-global names, titles <=5 zh / 16 chars, 72 chars per frame, no `≠`-style symbols). Declare every element in `component-plan.json`; run `node scripts/gate.cjs plan PROJECT`, author `content.js`, then `node scripts/gate.cjs code PROJECT`.
 4. Build: `python scripts/build.py PROJECT` (writes `output/<name>/<name>.html`); check: `python scripts/render.py output/<name>/<name>.html --check-only` (writes `output/<name>/<name>.mp4` beside it). Inspect first/last frames and every chapter boundary. Fix project content, never locked brand tokens or built HTML.
-5. **Sound is part of every work** (gate `AUDIO_MISSING` blocks a work without `PROJECT/audio.json`, unless `job.audio` is `"none"`). Start from `templates/audio.json`, time the cues to your real shots, read [docs/sound.md](docs/sound.md). Rules: sparse (cues >=0.8 s apart, about one per 1.5 s), soft and dark (no bells, dings, beeps or sparkle; the mixer rejects bright and tonal sounds), typing only where text is really typed, sounds come from `assets/sfx` (allowed: 嗖嗖声 相机 氛围营造 自然; 神圣 reserved; dramatic files need `allow_dramatic`) or the synthesized set (`python scripts/sfx.py list`). Level is fixed at -30 LUFS, peak -12 dBFS. Build copies audio.json next to the html and render muxes it into the MP4.
+5. **Sound is part of every work** (gate `AUDIO_MISSING` blocks a work without `PROJECT/audio.json`, unless `job.audio` is `"none"`). Start from `templates/audio.json`, time the cues to your real shots, read [docs/sound.md](docs/sound.md). Default profile `ambient`: sparse (cues >=0.8 s apart, about one per 1.5 s), soft and dark (no bells, dings, beeps or sparkle; the mixer rejects bright and tonal sounds), typing only where text is really typed, sounds come from `assets/sfx` (allowed: 嗖嗖声 相机 氛围营造 自然 战斗; 神圣 reserved; dramatic files need `allow_dramatic` + `reason`, bright waivers `allow_bright` + `reason`) or the synthesized set (`python scripts/sfx.py list`). Level is fixed at -30 LUFS, peak -12 dBFS. A work whose subject is a layered hit / impact sound sets `"profile": "impact"`: raw library layers at absolute gains, up to 16 layers per accent (cues within 0.6 s), one accent per 1.5 s on average, master near -17.8 LUFS / -0.6 dBFS; follow `projects/combat-hitfeel-v20/audio.json`. Build copies audio.json next to the html and render muxes it into the MP4.
 6. Export MP4 only when requested (same command without `--check-only`).
 
 ## Maintaining the repo

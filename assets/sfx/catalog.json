@@ -5,7 +5,8 @@
    "嗖嗖声",
    "相机",
    "氛围营造",
-   "自然"
+   "自然",
+   "战斗"
   ],
   "reserve": [
    "神圣"
@@ -36,7 +37,15 @@
   "重低音",
   "高能",
   "戏剧",
-  "呼啸撞击"
+  "呼啸撞击",
+  "epic",
+  "impact",
+  "boom",
+  "heavy",
+  "finisher",
+  "cinematic",
+  "charge",
+  "slash"
  ],
  "files": {
   "嗖嗖声/呼啸风声 01.wav": {
@@ -188,6 +197,156 @@
    "centroid_hz": 982,
    "above_3k": 0.093,
    "tonal_db": 12.3
+  },
+  "战斗/01_Cinematic_Whoosh_Hit.wav": {
+   "category": "战斗",
+   "duration": 6.0,
+   "style": "dramatic",
+   "peak": 0.891,
+   "lufs": -12.3,
+   "centroid_hz": 708,
+   "above_3k": 0.063,
+   "tonal_db": 17.4
+  },
+  "战斗/01_Epic_Impact_021.wav": {
+   "category": "战斗",
+   "duration": 4.37,
+   "style": "dramatic",
+   "peak": 0.325,
+   "lufs": -23.2,
+   "centroid_hz": 42,
+   "above_3k": 0.0,
+   "tonal_db": 20.5
+  },
+  "战斗/01_Sword_Sheath_Draw.wav": {
+   "category": "战斗",
+   "duration": 0.92,
+   "style": "neutral",
+   "peak": 0.78,
+   "lufs": -15.4,
+   "centroid_hz": 7802,
+   "above_3k": 0.825,
+   "tonal_db": 12.3
+  },
+  "战斗/02_Epic_Impact_038.wav": {
+   "category": "战斗",
+   "duration": 4.7,
+   "style": "dramatic",
+   "peak": 0.584,
+   "lufs": -23.9,
+   "centroid_hz": 163,
+   "above_3k": 0.001,
+   "tonal_db": 19.1
+  },
+  "战斗/02_Epic_Whoosh.wav": {
+   "category": "战斗",
+   "duration": 3.6,
+   "style": "dramatic",
+   "peak": 0.933,
+   "lufs": -14.2,
+   "centroid_hz": 1276,
+   "above_3k": 0.053,
+   "tonal_db": 19.0
+  },
+  "战斗/02_Large_Sword_Swing.wav": {
+   "category": "战斗",
+   "duration": 0.67,
+   "style": "neutral",
+   "peak": 0.836,
+   "lufs": -18.2,
+   "centroid_hz": 529,
+   "above_3k": 0.022,
+   "tonal_db": 23.2
+  },
+  "战斗/03_Charge_Energy_Whoosh.wav": {
+   "category": "战斗",
+   "duration": 1.92,
+   "style": "dramatic",
+   "peak": 0.933,
+   "lufs": -16.3,
+   "centroid_hz": 411,
+   "above_3k": 0.007,
+   "tonal_db": 26.4
+  },
+  "战斗/03_Epic_Impact_045.wav": {
+   "category": "战斗",
+   "duration": 4.13,
+   "style": "dramatic",
+   "peak": 0.544,
+   "lufs": -27.7,
+   "centroid_hz": 133,
+   "above_3k": 0.0,
+   "tonal_db": 25.0
+  },
+  "战斗/03_Sword_Slash_Impact.wav": {
+   "category": "战斗",
+   "duration": 1.01,
+   "style": "dramatic",
+   "peak": 0.896,
+   "lufs": -13.7,
+   "centroid_hz": 3894,
+   "above_3k": 0.374,
+   "tonal_db": 14.9
+  },
+  "战斗/04_Epic_Impact_059.wav": {
+   "category": "战斗",
+   "duration": 4.05,
+   "style": "dramatic",
+   "peak": 0.29,
+   "lufs": -34.0,
+   "centroid_hz": 170,
+   "above_3k": 0.009,
+   "tonal_db": 19.0
+  },
+  "战斗/04_Fast_Swish.wav": {
+   "category": "战斗",
+   "duration": 7.2,
+   "style": "neutral",
+   "peak": 0.842,
+   "lufs": -23.8,
+   "centroid_hz": 1341,
+   "above_3k": 0.116,
+   "tonal_db": 27.2
+  },
+  "战斗/04_Wood_Post_Impact.wav": {
+   "category": "战斗",
+   "duration": 1.18,
+   "style": "dramatic",
+   "peak": 0.842,
+   "lufs": -18.3,
+   "centroid_hz": 649,
+   "above_3k": 0.014,
+   "tonal_db": 22.4
+  },
+  "战斗/05_Distorted_Finisher_Boom.wav": {
+   "category": "战斗",
+   "duration": 11.61,
+   "style": "dramatic",
+   "peak": 0.843,
+   "lufs": -18.0,
+   "centroid_hz": 129,
+   "above_3k": 0.0,
+   "tonal_db": 23.5
+  },
+  "战斗/05_Heavy_Low_Whoosh.wav": {
+   "category": "战斗",
+   "duration": 16.0,
+   "style": "dramatic",
+   "peak": 0.841,
+   "lufs": -15.6,
+   "centroid_hz": 109,
+   "above_3k": 0.0,
+   "tonal_db": 35.1
+  },
+  "战斗/06_Short_Snap_Whoosh.wav": {
+   "category": "战斗",
+   "duration": 13.75,
+   "style": "neutral",
+   "peak": 0.841,
+   "lufs": -16.9,
+   "centroid_hz": 699,
+   "above_3k": 0.018,
+   "tonal_db": 25.4
   },
   "氛围营造/史诗大片电影转场.wav": {
    "category": "氛围营造",

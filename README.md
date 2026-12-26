@@ -1,4 +1,4 @@
-# Theo-Motion (v1.38.0)
+# Theo-Motion (v1.39.0)
 
 theoryu. motion：面向 AI Agent 的 MG 教学视频生产系统。统一品牌、可复用动效组件、ASCII 3D 背景，输出 HTML 并确定性导出 MP4。
 
@@ -27,6 +27,6 @@ python scripts/render.py output/<name>/<name>.html
 | `scripts/` | 构建、渲染、gate 与测试 |
 | `docs/` | 规范；规则全文见 `docs/constraints.md` |
 | `templates/` | 中性起手模板 |
-| `assets/sfx/` | 音效素材库（嗖嗖声、相机、氛围营造、自然，神圣为预留），清单与规则见 `docs/sound.md` |
+| `assets/sfx/` | 音效素材库（嗖嗖声、相机、氛围营造、自然、战斗，神圣为预留），清单与规则见 `docs/sound.md` |
 | `examples/hd2d-texture-pipeline/` | 唯一的参考作品（质量标尺，只读） |
 | `output/` | 构建产物（不入库），**每个项目一个文件夹** `output/<项目名>/`（html、mp4、gate.json、storyboard.jpg 都在里面）；临时文件放 `output/_scratch/<任务名>/` |

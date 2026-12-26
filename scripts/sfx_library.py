@@ -5,11 +5,11 @@
   python scripts/sfx_library.py list      # print files with category, style and metrics
 
 Policy (decided with the owner of the library):
-  allowed   usable in a work                           嗖嗖声 相机 氛围营造 自然
+  allowed   usable in a work                           嗖嗖声 相机 氛围营造 自然 战斗
   reserve   kept for future scenes, gate BLOCKs use     神圣
   excluded  not imported (siren/alarm/notification/...) 其他 城市
-A file whose name marks it as dramatic (epic, horror, alarm, heavy hits...) is style "dramatic": the gate BLOCKs it
-unless the cue says "allow_dramatic": true, because the house style is restrained.
+A file whose name marks it as dramatic (epic, horror, alarm, heavy hits... in Chinese or English) is style "dramatic":
+the gate BLOCKs it unless the cue sets "allow_dramatic": true together with a "reason", because the house style is restrained.
 """
 import json, subprocess, sys
 from pathlib import Path
@@ -20,8 +20,9 @@ import sfx  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 LIB = ROOT / "assets/sfx"
-POLICY = {"allowed": ["嗖嗖声", "相机", "氛围营造", "自然"], "reserve": ["神圣"], "excluded": ["其他", "城市"]}
+POLICY = {"allowed": ["嗖嗖声", "相机", "氛围营造", "自然", "战斗"], "reserve": ["神圣"], "excluded": ["其他", "城市"]}
 DRAMATIC = ["史诗", "惊悚", "恐怖", "暗黑", "紧张", "悬疑", "重压", "轰鸣", "撞击", "雷鸣", "激光", "警", "野火", "直升机", "飞机", "火箭", "心跳", "重低音", "高能", "戏剧", "呼啸撞击"]
+DRAMATIC_EN = ["epic", "impact", "boom", "heavy", "finisher", "cinematic", "charge", "slash"]   # matched case-insensitively (战斗 library)
 AUDIO_EXT = {".wav", ".mp3", ".m4a", ".ogg", ".flac"}
 
 
@@ -45,7 +46,8 @@ def metrics(path):
 
 
 def style_of(name):
-    if any(w in name for w in DRAMATIC):
+    low = name.lower()
+    if any(w in name for w in DRAMATIC) or any(w in low for w in DRAMATIC_EN):
         return "dramatic"
     if "柔和" in name:
         return "soft"
@@ -61,7 +63,7 @@ def build():
             rel = f"{cat_dir.name}/{f.name}"
             m = metrics(f)
             files[rel] = {"category": cat_dir.name, "duration": duration(f), "style": style_of(f.name), **m}
-    cat = {"version": 1, "policy": POLICY, "dramatic_words": DRAMATIC, "files": files}
+    cat = {"version": 1, "policy": POLICY, "dramatic_words": DRAMATIC + DRAMATIC_EN, "files": files}
     (LIB / "catalog.json").write_text(json.dumps(cat, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print("catalog: %d files" % len(files))
 
@@ -83,8 +85,8 @@ def check_cue(cue, catalog):
         return ["%s is in the reserved category %s (kept for future scenes, not usable yet)" % (rel, cat)]
     if cat not in pol["allowed"]:
         return ["%s category %s is not allowed" % (rel, cat)]
-    if info["style"] == "dramatic" and not cue.get("allow_dramatic"):
-        return ["%s is a dramatic cinematic sound; the house style is restrained (add allow_dramatic only with a reason)" % rel]
+    if info["style"] == "dramatic" and not sfx.waived(cue, "allow_dramatic"):
+        return ["%s is a dramatic cinematic sound; the house style is restrained (set allow_dramatic together with a reason)" % rel]
     return []
 
 

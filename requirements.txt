@@ -1,3 +1,5 @@
 playwright
 Pillow
 fonttools[woff]>=4.50,<5
+numpy
+scipy
