@@ -116,7 +116,7 @@ for (const animation of model.animations) {
   const found = runtimeFiles.some(file => new RegExp("^function\\s+" + api + "\\b", "m").test(read("runtime/" + file)));
   assert(found, "animation preset api not implemented in runtime: " + api);
 }
-assert(templateHasDemo("plate_stepped_entrance") && templateHasDemo("text_stepped_entrance"), "both animation presets need a live demo");
+assert(!templateHasDemo("plate_stepped_entrance") && templateHasDemo("text_stepped_entrance"), "text animation preset needs a live demo and plate preset must be removed");
 function templateHasDemo(key) {
   const template = read("preview/template.html");
   const region = template.slice(template.indexOf("const ANIM_DEMOS="), template.indexOf("function parseAnim("));
@@ -129,8 +129,6 @@ for (const term of ["drawQuadPlate", "plateCN", "pillessTag", "brandLinear", "st
 }
 const templateSource = read("preview/template.html");
 const tagDemoRegion = templateSource.slice(templateSource.indexOf("/* DEMOS_BEGIN */"), templateSource.indexOf("/* DEMOS_END */"));
-assert(/(^|[\s,])tag\s*\(/.test(tagDemoRegion), "tag component needs a live demo");
-assert(tagDemoRegion.includes("pillessTag("), "tag demo must render through pillessTag");
 assert(!tagDemoRegion.includes("brandLinear("), "tag demo must not call removed gradient helper");
 assert(!tagDemoRegion.includes("brandGrid("), "tag demo must not call grid helper");
 // 09 规范 section and the 04 光晕 (wash) tier are removed: no markup, helpers or tokens may linger.
@@ -157,11 +155,11 @@ assert(tokens.layout === undefined, "runtime layout token object must be removed
 assert(!read("brand/theoryu.css").includes("--ease-water"), "ease-water CSS variable must be removed");
 assert(!read("runtime/tokens.js").includes("ease-water"), "runtime tokens must not carry ease-water");
 assert(!templateSource.includes("var(--sun)") && !templateSource.includes('title="SUN"'), "empty sun gradient sample must be removed");
-assert((dom.match(/class="sec"/g) || []).length === 8, "repository page must carry eight sections");
+assert((dom.match(/class="sec"/g) || []).length === 7, "repository page must carry seven sections");
 assert(!templateSource.includes('id="files"') && !templateSource.includes("SHELF_FILES") && !templateSource.includes("filesSection"), "files inventory section must be removed");
 assert.equal(model.assets, undefined, "asset inventory must be removed from the shelf model");
 assert(!dom.includes('<h2>文件</h2>') && !dom.includes('href="#files"'), "files section heading and nav link must be gone");
 assert(!dom.includes('<h2>规范</h2>') && !dom.includes('href="#system"'), "spec section heading and nav link must be gone");
 assert(!read("scripts/shelf.cjs").includes("filesSection") && !read("scripts/shelf.cjs").includes("SHELF_FILES"), "shelf generator must not carry the files inventory");
 
-console.log("PASS coverage: " + runtimeFiles.length + " runtime modules, " + (registered.size + seenInternal.size) + " runtime functions accounted for, " + model.typeScale.length + " type sizes, " + model.rhythm.length + " rhythm steps, 8 sections rendered");
+console.log("PASS coverage: " + runtimeFiles.length + " runtime modules, " + (registered.size + seenInternal.size) + " runtime functions accounted for, " + model.typeScale.length + " type sizes, " + model.rhythm.length + " rhythm steps, 7 sections rendered");

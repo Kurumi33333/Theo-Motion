@@ -37,7 +37,6 @@ assert.equal(tokens.fonts.display,manifest.typography.family);assert.equal(token
 assert.equal(manifest.geometry.topology,'independent-quadrilateral');
 assert(manifest.icons&&manifest.icons.construction==='deconstructed filled glyph silhouette, no backing plate','icon construction token must describe the plate-less deconstructed glyph');
 assert.equal(tokens.brand.icons.construction,manifest.icons.construction,'runtime tokens must carry the icon construction copy');
-assert(registry.components.tag&&registry.components.tag.includes('pillessTag'),'tag component must be registered');
 assert(manifest.geometry.titlePlate&&manifest.geometry.titlePlate.maxChars===5&&manifest.geometry.titlePlate.maxWidthRatio===3,'title plate limit token missing');
 assert.deepEqual(tokens.brand.geometry.titlePlate,manifest.geometry.titlePlate,'runtime tokens must carry the title plate limits');
 assert(manifest.typography.gate&&['minFontPx','maxCharsPerLine','maxCharsPerFrame','maxTextRunsPerFrame'].every(k=>Number.isFinite(manifest.typography.gate[k])&&manifest.typography.gate[k]>=1),'typography gate limits missing');
@@ -71,8 +70,7 @@ assert(components.includes('PAL=PROMPT_INPUT_PALETTE'), 'promptInput must paint 
 assert((components.match(/PROMPT_INPUT_PALETTE = Object\.freeze/g) || []).length === 1, 'exactly one self-built palette block is allowed');
 assert(!/#[0-9a-f]{3,8}\b/i.test(read('scripts/build.py')));
 for(const [file,hash] of Object.entries(lock.sha256))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),hash,'style lock mismatch: '+file);
-const preview=read('preview/index.html').toLowerCase();for(const marker of ['资产仓库','颜色','字体','标题底板','背景','图标','动效','组件','ascii 3d','密度校验'])assert(preview.includes(marker),'preview missing '+marker);
-assert(preview.includes('最多 5 字'),'preview must show the token-backed title plate limit');
+const preview=read('preview/index.html').toLowerCase();for(const marker of ['资产仓库','颜色','字体','背景','图标','动效','组件','ascii 3d','密度校验'])assert(preview.includes(marker),'preview missing '+marker);
 for(const presetFile of ['runtime/ascii-art.js','runtime/armillary.js','runtime/reel.js','runtime/headphone.js']){
   const presetSrc=read(presetFile);
   assert(!/\b16\s*\/\s*9\b/.test(presetSrc),presetFile+' must not hardcode 16/9 aspect ratio');

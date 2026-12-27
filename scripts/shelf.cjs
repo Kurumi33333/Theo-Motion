@@ -16,7 +16,6 @@ const esc = value => String(value).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<"
 
 const RUNTIME_FILES = [
   "runtime/draw.js",
-  "runtime/geometry.js",
   "runtime/icons.js",
   "runtime/ocean.js",
   "runtime/armillary.js",
@@ -256,7 +255,6 @@ function buildModel() {
     typeScale,
     typeMeta,
     iconMeta,
-    titlePlate: Object.assign({}, tokens.brand.geometry.titlePlate),
     easings,
     rhythm,
     timing,
@@ -422,7 +420,6 @@ function buildShelfHtml({ serve = false } = {}) {
     "<!-- SHELF_MOTION -->": () => motionCards(model),
     "<!-- SHELF_ANIMATIONS -->": () => animCards(model),
     "<!-- SHELF_STATS -->": () => statsRow(model),
-    "<!-- SHELF_PLATE_RULE -->": () => "独立四边形底板：宽 ≤ 高的 " + model.titlePlate.maxWidthRatio + " 倍，最多 " + model.titlePlate.maxChars + " 字。",
     "<!-- SHELF_SEMANTICS -->": () => semanticTiers(model),
     "<!-- SHELF_EXTRA_COLORS -->": () => extraColorsRow(model),
     "<!-- SHELF_TYPE_SCALE -->": () => typeScaleRows(model),

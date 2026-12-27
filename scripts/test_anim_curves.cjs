@@ -32,8 +32,6 @@ assert(!/function\s+springResponse\b/.test(template), "preview/template.html mus
 assert(/vm\.runInNewContext\(read\("runtime\/draw\.js"\)/.test(shelfSrc), "shelf.cjs must load the shared spring evaluator from runtime/draw.js");
 const ctx = {
   TOKENS: tokens,
-  QUAD_GEOMETRY: { presets: { editorial: [], ribbon: [], split: [] } },
-  titlePlateLimits: () => manifest.geometry.titlePlate,
   JOB: { title: "motionkit", chapters: [] }
 };
 const runtime = vm.runInNewContext(read("runtime/draw.js") + "\n" + read("runtime/components.js") + "\n({ springResponse, limitedSpring })", ctx);

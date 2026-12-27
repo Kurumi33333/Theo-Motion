@@ -1,6 +1,6 @@
 window.ready=(async()=>{if(typeof initContent==='function')await initContent()})();
 window.duration=D;
-window.renderAtTime=t=>{GATE_TRACE.events=[];GATE_TRACE.frame=null;c.setTransform(cv.width/W,0,0,cv.height/H,0,0);c.globalAlpha=1;c.imageSmoothingEnabled=false;t=Math.min(D-.000001,Math.max(0,t));background(t);c.save();drawContent(t);c.restore();header(t)};
+window.renderAtTime=t=>{GATE_TRACE.events=[];GATE_TRACE.frame=null;c.setTransform(cv.width/W,0,0,cv.height/H,0,0);c.globalAlpha=1;c.imageSmoothingEnabled=false;t=Math.min(D-.000001,Math.max(0,t));background(t);c.save();drawContent(t);c.restore()};
 window.ready.then(()=>{
   if(location.search.includes('render')||window.NO_PLAY){window.renderAtTime(0);return}
   let curT=0,playing=true,dragging=false,lastNow=performance.now();

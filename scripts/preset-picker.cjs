@@ -19,7 +19,6 @@ const WATCH_FILES = [
   "runtime/headphone.js",
   "runtime/brand-backgrounds.js",
   "runtime/draw.js",
-  "runtime/geometry.js",
   "runtime/icons.js",
   "runtime/typography.js",
   "runtime/serif.js",
@@ -36,7 +35,6 @@ const WATCH_FILES = [
 ];
 const RUNTIME_FILES = [
   "runtime/draw.js",
-  "runtime/geometry.js",
   "runtime/icons.js",
   "runtime/ocean.js",
   "runtime/armillary.js",

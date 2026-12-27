@@ -9,7 +9,7 @@ const tokens=JSON.parse(read('runtime/tokens.json'));
 let ops=[],depth=0;
 const c=new Proxy({}, {get(_,k){return (...a)=>{if(k==='save')depth++;if(k==='restore')depth--;ops.push([k,...a]);}},set(_,k,v){ops.push([k,v]);return true;}});
 const ctx=vm.createContext({c,TOKENS:tokens});
-vm.runInContext(['draw','geometry','icons'].map(n=>read('runtime/'+n+'.js')).join('\n'),ctx);
+vm.runInContext(['draw','icons'].map(n=>read('runtime/'+n+'.js')).join('\n'),ctx);
 assert.equal(vm.runInContext('JSON.stringify(SEMANTIC_ICON_NAMES)',ctx),JSON.stringify(catalog.map(x=>x.name)));
 function trace(key){ops=[];ctx.key=key;vm.runInContext('semantic(key,0,0,48)',ctx);assert.equal(depth,0);assert(ops.length>15);return JSON.stringify(ops);}
 const shapes=JSON.parse(vm.runInContext('JSON.stringify(SEMANTIC_GLYPHS)',ctx));

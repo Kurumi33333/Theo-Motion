@@ -31,7 +31,7 @@ function check(job,source,plan,mode='code'){
  if(typoGate.maxTextRunsPerFrame<1||typoGate.maxCharsPerFrame<1)fail('TYPOGRAPHY_GATE_TOKEN','typography.gate density limits must be positive');
  if(typoGate.minFontPx>19)fail('TYPOGRAPHY_GATE_TOKEN','small() draws at 19px, so typography.gate.minFontPx cannot exceed 19');
  for(const chapter of job.chapters||[]){
-  if(chapter.icon!=null&&!validIcon(chapter.icon))fail('ICON_SEMANTIC','Unknown chapter icon: '+String(chapter.icon));
+  if(chapter.icon!=null)fail('HEADER_ICON_FORBIDDEN','Top-right chapter header icons are forbidden (omit chapter.icon or set null): '+String(chapter.icon));
   const zh=typeof chapter.zh==='string'?chapter.zh:'';
   const count=Array.from(zh).length;
   if(!zh.trim())fail('TITLE_PLATE','Chapter title text is required');
@@ -46,6 +46,7 @@ function check(job,source,plan,mode='code'){
   if(!e||typeof e.id!=='string'||!e.id||ids.has(e.id)){fail('ELEMENT_ID','Each element needs a unique id');continue}
   ids.add(e.id);byId.set(e.id,e);
   if(typeof e.role!=='string'||!e.role.trim()){fail('ROLE_REQUIRED',e.id+': role must be a registered role name, a registered alias, or a new role declared mode:"new"');continue}
+  if(/progress[-_]?bar|timeline[-_]?bar|playback[-_]?bar|scrubber|footer[-_]?bar|footer[-_]?progress/i.test(e.id+' '+e.role))fail('PROGRESS_BAR_FORBIDDEN',e.id+': bottom progress bars and playback scrubbers are forbidden');
   const role=canonical(e.role),known=Object.hasOwn(reg.components,role);
   if(known){
    if(e.mode!=='reuse'||!reg.components[role].includes(e.api))fail('REUSE_REQUIRED',e.id+': '+role+' must use '+reg.components[role].join(' / '));
@@ -72,9 +73,10 @@ function check(job,source,plan,mode='code'){
  const numOf=(node)=>{const lit=literalNumber(node);if(lit!=null)return lit;if(node&&node.type==='Identifier'&&bindCount.get(node.name)===1&&bindVals.has(node.name))return bindVals.get(node.name);return null};
  const alphaFactor=(anc)=>{for(const a of anc||[])if(a.type==='CallExpression'&&a.callee.type==='Identifier'&&a.callee.name==='alpha'){const f=literalNumber(a.arguments[0]);if(f!=null&&f<0.6)return f}return null};
  const opaqueColor=(node)=>{if(!node)return false;if(node.type==='Literal'){if(typeof node.value!=='string')return false;const m=node.value.match(/^rgba\([^)]*,\s*([0-9.]+)\s*\)$/i);return m?Number(m[1])>=0.85:/^rgb/i.test(node.value)||node.value.startsWith('#')}return node.type==='Identifier'||node.type==='MemberExpression'||node.type==='LogicalExpression'||node.type==='ConditionalExpression'}
+ const usesGlobalProgress=(node)=>{let hit=false;if(!node)return false;walk.simple(node,{BinaryExpression(b){if(b.operator==='/'&&b.left.type==='Identifier'&&b.left.name==='t'&&b.right.type==='Identifier'&&b.right.name==='D')hit=true}});return hit};
  let heroText=0,icon3d=0,solidStatic=0;
- const TEXT_API={text:{str:0,size:3},en:{str:0,size:3},small:{str:0,size:null},steppedEn:{str:0,size:3},steppedCN:{str:0,size:3},plateCN:{str:0,size:3},pillessTag:{str:0,size:null}};
- const reserved=new Set([...approved,...reg.primitive,'element','drawContent','TOKENS','JOB','ASSETS','c','cv','W','H','D','T','SERIF_ART','QUAD_GEOMETRY','window','document']);
+ const TEXT_API={text:{str:0,size:3},en:{str:0,size:3},small:{str:0,size:null},steppedEn:{str:0,size:3},steppedCN:{str:0,size:3}};
+ const reserved=new Set([...approved,...reg.primitive,'element','drawContent','TOKENS','JOB','ASSETS','c','cv','W','H','D','T','SERIF_ART','window','document']);
  function callsIn(node){const calls=[];walk.simple(node,{CallExpression(n){if(n.callee.type==='Identifier')calls.push(n.callee.name)}});return calls}
  walk.fullAncestor(ast,(n,state,anc)=>{
   parents.set(n,anc.slice(0,-1));
@@ -86,7 +88,6 @@ function check(job,source,plan,mode='code'){
    const e=byId.get(id.value),role=canonical(e.role),calls=callsIn(fn);
    if(e.mode==='reuse'&&!calls.includes(e.api))fail('MISSING_API',e.id+' must call '+e.api+' within its own scope');
    if(e.mode==='new')for(const d of e.dependencies||[]){if(!reg.components[canonical(d)]?.some(a=>calls.includes(a)))fail('MISSING_DEPENDENCY',e.id+' must reuse '+d)}
-   if(role==='title_plate'&&calls.some(a=>['rect','poly','circ','angularPlate'].includes(a)&&a!==e.api))fail('DUPLICATE_PLATE',e.id+' draws a second custom plate');
   }
  });
  walk.fullAncestor(ast,(n,_state,anc)=>{
@@ -101,20 +102,26 @@ function check(job,source,plan,mode='code'){
      if(len>typoGate.maxCharsPerLine)fail('TEXT_LINE_LENGTH',f.name+' text "'+strArg.value+'" is '+len+' chars (max '+typoGate.maxCharsPerLine+') at '+line);
     }
     if(spec.size!=null){const hz=numOf(n.arguments[spec.size]);if(hz!=null&&hz>=96&&['text','en'].includes(f.name))heroText++;const sz=literalNumber(n.arguments[spec.size]);if(sz!=null&&sz<typoGate.minFontPx)fail('TEXT_MIN_SIZE',f.name+' font size '+sz+' < '+typoGate.minFontPx+' at '+line);}
-    if(f.name==='pillessTag'){const opt=n.arguments[2];if(opt&&opt.type==='ObjectExpression')for(const p of opt.properties){if(p.type==='Property'&&((p.key.type==='Identifier'&&p.key.name==='size')||(p.key.type==='Literal'&&p.key.value==='size'))){const sz=literalNumber(p.value);if(sz!=null&&sz<typoGate.minFontPx)fail('TEXT_MIN_SIZE','pillessTag font size '+sz+' < '+typoGate.minFontPx+' at '+line)}}}
+   }
+   if(f.type==='Identifier'&&f.name==='line'){
+    const x1=numOf(n.arguments[0]),y1=numOf(n.arguments[1]),x2=numOf(n.arguments[2]),y2=numOf(n.arguments[3]);
+    const span=(x1!=null&&x2!=null)?Math.abs(x2-x1):null;
+    const isBottomHoriz=(y1!=null&&y2!=null&&y1>=650&&y2>=650&&Math.abs(y1-y2)<=4);
+    if(usesGlobalProgress(n.arguments[2])||usesGlobalProgress(n.arguments[0])||(isBottomHoriz&&(span==null||span>=200))){
+     fail('PROGRESS_BAR_FORBIDDEN','Bottom progress bar / footer line is forbidden at '+n.loc.start.line);
+    }
    }
    if(f.type==='Identifier'&&f.name==='rect'){
-    const w=numOf(n.arguments[2]),h=numOf(n.arguments[3]);
+    const y=numOf(n.arguments[1]),w=numOf(n.arguments[2]),h=numOf(n.arguments[3]);
+    if(usesGlobalProgress(n.arguments[2])||(y!=null&&y>=650&&h!=null&&h<=16&&(w==null||w>=200))){
+     fail('PROGRESS_BAR_FORBIDDEN','Bottom progress bar / footer rect is forbidden at '+n.loc.start.line);
+    }
     if(w!=null&&h!=null&&w>=380&&h>=280&&w*h>=0.20*960*720&&opaqueColor(n.arguments[4])&&alphaFactor(anc)==null){
      const scopeFn=(anc||[]).find(a=>scopeIds.has(a));
      const el=scopeFn?byId.get(scopeIds.get(scopeFn)):null;
      const role=el&&typeof el.role==='string'?canonical(el.role):'';
      if(role!=='pixel_tile_stage')fail('OPAQUE_PANEL','Opaque full-bleed panel hides the ASCII background; draw directly on the canvas (the '+Math.round(w*h/(960*720)*100)+'% stage plate is reserved for a pixel_tile_stage reveal) at '+n.loc.start.line);
     }
-   }
-   if(f.type==='Identifier'&&f.name==='drawQuadPlate'){
-    const w=literalNumber(n.arguments[2]),h=literalNumber(n.arguments[3]);
-    if(w!=null&&h!=null&&h>0&&w>h*titlePlate.maxWidthRatio)fail('TITLE_PLATE_WIDTH','Title plate '+w+'x'+h+' exceeds '+titlePlate.maxWidthRatio+':1 width limit');
    }
    if(f.type==='MemberExpression'&&f.object.type==='Identifier'&&f.object.name==='c'){
     const k=f.computed?f.property.value:f.property.name;

@@ -1,11 +1,6 @@
 {
-  "version": "1.39.0",
+  "version": "1.40.0",
   "components": {
-    "title_plate": [
-      "drawQuadPlate",
-      "plateCN",
-      "angularPlate"
-    ],
     "text": [
       "text",
       "en",
@@ -38,9 +33,6 @@
     "palette": [
       "swatches"
     ],
-    "tag": [
-      "pillessTag"
-    ],
     "brand_background": [
       "brandBackground",
       "brandGrid",
@@ -61,13 +53,10 @@
   },
   "automatic": [
     "text",
-    "title_plate",
     "brand_background",
     "semantic_icon"
   ],
   "aliases": {
-    "text_background": "title_plate",
-    "typography_plate": "title_plate",
     "normal_text": "text",
     "wave": "wave_background",
     "icon": "semantic_icon",
@@ -251,20 +240,6 @@
     }
   ],
   "library": {
-    "title_plate": {
-      "title": "Editorial Plate",
-      "zh": "标题底板",
-      "intro": "标题与重点文字背后的独立四边形底板。",
-      "where": "章节标题 / 封面主标题 / 重点句底板",
-      "weight": "required",
-      "whenToUse": "需要承载标题或强调文案时，由底板组件默认绘制。",
-      "avoid": "不要再用矩形或多边形手画第二块底板；底板宽不超过高的 3 倍，标题最多 5 字。",
-      "source": [
-        "runtime/geometry.js",
-        "runtime/components.js"
-      ],
-      "shelf": "covered"
-    },
     "text": {
       "title": "Editorial Type",
       "zh": "排版文本",
@@ -365,19 +340,6 @@
       "weight": "rare",
       "whenToUse": "主题就是色彩或设计规范。",
       "avoid": "不要用于列表或进度指示。",
-      "source": [
-        "runtime/components.js"
-      ],
-      "shelf": "component"
-    },
-    "tag": {
-      "title": "Plate Tag",
-      "zh": "标签",
-      "intro": "切角底的小号文字标签，无圆角。",
-      "where": "章节标注 / 卡片角标",
-      "weight": "supporting",
-      "whenToUse": "需要一个小号文字标签时。",
-      "avoid": "不要代替标题底板或按钮。",
       "source": [
         "runtime/components.js"
       ],

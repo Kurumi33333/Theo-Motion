@@ -1,33 +1,6 @@
 {
-  "version": "1.39.0",
+  "version": "1.40.0",
   "animations": [
-    {
-      "key": "plate_stepped_entrance",
-      "zh": "底板定格入场",
-      "en": "STEPPED PLATE ENTRANCE",
-      "api": "plateCN",
-      "intro": "12fps 定格切形态，逐字出现；反向即退场。",
-      "where": "章节标题底板入场与退场",
-      "weight": "required",
-      "whenToUse": "章节标题底板入场；退场直接反向播放。",
-      "avoid": "连续位移、物体运动与背景场不要套用定格节拍。",
-      "source": [
-        "runtime/components.js",
-        "runtime/geometry.js"
-      ],
-      "spec": {
-        "fps": 12,
-        "frames": 3,
-        "textFrames": 3,
-        "exitFrames": 2,
-        "delay": 0,
-        "variants": [
-          "editorial",
-          "ribbon",
-          "split"
-        ]
-      }
-    },
     {
       "key": "text_stepped_entrance",
       "zh": "文字定格入场",

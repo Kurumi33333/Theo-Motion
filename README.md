@@ -1,4 +1,4 @@
-# Theo-Motion (v1.39.0)
+# Theo-Motion (v1.40.0)
 
 theoryu. motion：面向 AI Agent 的 MG 教学视频生产系统。统一品牌、可复用动效组件、ASCII 3D 背景，输出 HTML 并确定性导出 MP4。
 

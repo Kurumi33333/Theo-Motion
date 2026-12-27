@@ -19,23 +19,12 @@ const ctx = {
   text: () => {}
 };
 const api = vm.runInNewContext(
-  read("runtime/geometry.js") + "\n" + read("runtime/draw.js") + "\n" + read("runtime/components.js") +
-  "\n({ PLATE_ENTRANCE, springResponse, limitedSpring })",
+  read("runtime/draw.js") + "\n" + read("runtime/components.js") +
+  "\n({ springResponse, limitedSpring })",
   ctx
 );
-const P = api.PLATE_ENTRANCE;
 const spring = tokens.motion.spring;
 const contract = {
-  plate: {
-    fps: P.fps, frames: P.frames, exitFrames: P.exitFrames, delay: P.delay,
-    variants: Array.from(P.variants), steps: P.steps,
-    states: Array.from({ length: P.frames }, (_, i) => {
-      const s = P.state(i);
-      return { dx: s.dx, dy: s.dy, scale: s.scale, rot: s.rot, phase: s.phase };
-    }),
-    counts: Array.from({ length: P.frames }, (_, i) => P.count(4, i)),
-    exitIndices: Array.from({ length: P.exitFrames }, (_, k) => P.exitIndex(k))
-  },
   sampleTimes: SAMPLE_TIMES,
   spring: SAMPLE_TIMES.map(t => api.springResponse(t, spring.stiffness, spring.damping, spring.mass)),
   limited: SAMPLE_TIMES.map(t => api.limitedSpring(t)),

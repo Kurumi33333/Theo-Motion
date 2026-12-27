@@ -12,11 +12,9 @@ const INTERNAL = {
   "draw.js": { springResponse: "shared spring step-response evaluator for the motion curve token" },
   "components.js": {
     arrow: "internal route arrow used by compare / flowNodes; retired from the public library",
-    chapterAt: "timeline lookup used by the chapter header and footer",
-    header: "chapter chrome composition (index, stepped title, plate, icon) called by the boot render loop"
+    chapterAt: "timeline lookup used by background wave pose transitions"
   },
   "engine.js": { load: "asset loader for the video boot script" },
-  "geometry.js": { titlePlateLimits: "reads the title plate limits token for the runtime guard" },
   "governance.js": { element: "element scope wrapper", traceAPI: "audit trace recorder", installTrace: "audit wrapper installer" },
   "grammar.js": { morphPolygon: "retired public helper kept internal", spriteFrame: "retired public helper kept internal" },
   "icons.js": { resolveSemanticIcon: "resolves an icon name or legacy numeric id" },

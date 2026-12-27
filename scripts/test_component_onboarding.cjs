@@ -13,7 +13,7 @@ const animationRegistry = json("animation-registry.json");
 const pkg = json("package.json");
 const { inventory } = require("./runtime_inventory.cjs");
 const inv = inventory();
-const RETIRED = ["sprite_sequence", "polygon_morph", "arrow"];
+const RETIRED = ["sprite_sequence", "polygon_morph", "arrow", "title_plate", "tag"];
 const COPY_LEAK = /[A-Za-z]+\(|drawQuadPlate|plateCN|angularPlate|brandBackground|semantic_icons|\.json|\.js\b/;
 
 // 1. Version and registry shape.

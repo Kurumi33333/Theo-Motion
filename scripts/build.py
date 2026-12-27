@@ -59,7 +59,7 @@ if any(face.get('fallback_glyph_count',0)>0 for face in serif.values()) and fall
     font_license='<template id="motionkit-font-license">'+html.escape(license_text)+'</template>'
 parts=['const SERIF_ART='+dump(serif)+';','const TOKENS='+dump(tokens)+';','const JOB='+dump(job)+';','const ASSETS='+dump(assets)+';']
 parts.extend(vendor)
-for name in ['engine','serif','draw','typography','icons','ocean','geometry','ascii-art','armillary','reel','headphone','brand-backgrounds','components','grammar','governance']:
+for name in ['engine','serif','draw','typography','icons','ocean','ascii-art','armillary','reel','headphone','brand-backgrounds','components','grammar','governance']:
  parts.append((ROOT/f'runtime/{name}.js').read_text(encoding='utf-8'))
 parts.append('const COMPONENT_PLAN='+dump(json.loads((a.project/'component-plan.json').read_text(encoding='utf-8')))+';');parts.append('const COMPONENT_REGISTRY='+dump(json.loads((ROOT/'component-registry.json').read_text(encoding='utf-8')))+';');parts.append(source);parts.append((ROOT/'runtime/boot.js').read_text(encoding='utf-8'))
 assert not any('</script' in s.lower() for s in parts), 'Inline script closing tag not allowed'

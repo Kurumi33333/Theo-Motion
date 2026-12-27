@@ -12,12 +12,11 @@ function installTrace(){
  // These global function declarations remain assignable. Preserve underlying implementations.
  const wrap=(name,fn)=>function(...args){traceAPI(name);return fn.apply(this,args)};
  text=wrap('text',text);en=wrap('en',en);small=wrap('small',small);serifDraw=wrap('serifDraw',serifDraw);
- drawQuadPlate=wrap('drawQuadPlate',drawQuadPlate);plateCN=wrap('plateCN',plateCN);angularPlate=wrap('angularPlate',angularPlate);
  steppedCN=wrap('steppedCN',steppedCN);steppedEn=wrap('steppedEn',steppedEn);
  oceanRibbon=wrap('oceanRibbon',oceanRibbon);background=wrap('background',background);semantic=wrap('semantic',semantic);
  compare=wrap('compare',compare);flowNodes=wrap('flowNodes',flowNodes);spriteFrame=wrap('spriteFrame',spriteFrame);
  morphPolygon=wrap('morphPolygon',morphPolygon);track=wrap('track',track);sharedPose=wrap('sharedPose',sharedPose);pathPoint=wrap('pathPoint',pathPoint);
- grid=wrap('grid',grid);arrow=wrap('arrow',arrow);swatches=wrap('swatches',swatches);pillessTag=wrap('pillessTag',pillessTag);brandGrid=wrap('brandGrid',brandGrid);
+ grid=wrap('grid',grid);arrow=wrap('arrow',arrow);swatches=wrap('swatches',swatches);brandGrid=wrap('brandGrid',brandGrid);
  dotWave=wrap('dotWave',dotWave);solid3d=wrap('solid3d',solid3d);promptInput=wrap('promptInput',promptInput);
  brandBackground=wrap('brandBackground',brandBackground);asciiDeconstructField=wrap('asciiDeconstructField',asciiDeconstructField);
  armillaryField=wrap('armillaryField',armillaryField);reelField=wrap('reelField',reelField);headphoneField=wrap('headphoneField',headphoneField);

@@ -55,12 +55,8 @@ with sync_playwright() as pw:
  page=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=1);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.set_content(a.html.read_text(encoding='utf-8').replace('<script>','<script>window.NO_PLAY=true;',1));page.evaluate('window.ready');page.evaluate('document.fonts.ready');page.evaluate('([w,h])=>{const c=document.querySelector("canvas");c.width=w;c.height=h}',[w,h]);d=page.evaluate('window.duration');assert d>0
  artifact=page.evaluate("""()=>{
-  const ts=[-0.1,0,0.01,0.03,0.05,0.08,0.12,0.16,0.2,0.28,0.4,0.6,0.9],P=PLATE_ENTRANCE,sp=TOKENS.motion.spring;
+  const ts=[-0.1,0,0.01,0.03,0.05,0.08,0.12,0.16,0.2,0.28,0.4,0.6,0.9],sp=TOKENS.motion.spring;
   return {tokens:TOKENS,sampleTimes:ts,
-   plate:{fps:P.fps,frames:P.frames,exitFrames:P.exitFrames,delay:P.delay,variants:Array.from(P.variants),steps:P.steps,
-    states:Array.from({length:P.frames},(_,i)=>P.state(i)),
-    counts:Array.from({length:P.frames},(_,i)=>P.count(4,i)),
-    exitIndices:Array.from({length:P.exitFrames},(_,k)=>P.exitIndex(k))},
    spring:ts.map(t=>springResponse(t,sp.stiffness,sp.damping,sp.mass)),
    limited:ts.map(t=>limitedSpring(t)),
    runtimeApis:Array.from(new Set(Object.values(COMPONENT_REGISTRY.components).flat())).map(n=>[n,eval('typeof '+n)])};
@@ -68,11 +64,6 @@ with sync_playwright() as pw:
  assert artifact['tokens']==runtime_tokens,'Artifact TOKENS drifted from runtime/tokens.json: rebuild the HTML instead of editing it; gate limits come from the brand manifest'
  missing_apis=[name for name,kind in artifact['runtimeApis'] if kind!='function']
  assert not missing_apis,'Artifact missing runtime API implementation: '+', '.join(missing_apis)
- plate=artifact['plate'];expected=contract['plate']
- for key in ('fps','frames','exitFrames','delay','variants','steps','states','counts','exitIndices'):
-  assert plate.get(key)==expected.get(key),'Artifact PLATE_ENTRANCE.'+key+' drifted from the runtime source: '+repr(plate.get(key))+' != '+repr(expected.get(key))
- spec=next(x['spec'] for x in animation_registry['animations'] if x.get('key')=='plate_stepped_entrance')
- assert (plate['fps'],plate['frames'],plate['exitFrames'],plate['delay'])==(spec['fps'],spec['frames'],spec['exitFrames'],spec['delay']) and spec['textFrames']==plate['frames'] and plate['variants']==spec['variants'],'Artifact PLATE_ENTRANCE drifted from animation-registry.json'
  assert artifact['sampleTimes']==contract['sampleTimes'],'Artifact sample grid mismatch'
  for name in ('spring','limited'):
   got,exp=artifact[name],contract[name];assert len(got)==len(exp)

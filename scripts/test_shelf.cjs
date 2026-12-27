@@ -11,7 +11,7 @@ const model = shelf.buildModel();
 const esc = value => String(value).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[ch]));
 const WEIGHT_ZH = { required: "核心", primary: "首选", supporting: "配合", rare: "少见" };
 const visible = model.components.concat(model.objects);
-const RETIRED = ["sprite_sequence", "polygon_morph", "arrow"];
+const RETIRED = ["sprite_sequence", "polygon_morph", "arrow", "title_plate", "tag"];
 const tokens = JSON.parse(fs.readFileSync(path.join(root, "runtime/tokens.json"), "utf8"));
 const animationRegistry = JSON.parse(fs.readFileSync(path.join(root, "animation-registry.json"), "utf8"));
 
@@ -33,10 +33,9 @@ assert.equal(model.stats.primitives, registry.primitive.length, "shelf must coll
 assert.equal(model.stats.easings, model.easings.length, "shelf must collect every motion curve");
 assert.equal(model.stats.animations, animationRegistry.animations.length, "shelf must collect every animation preset");
 assert.equal(model.stats.motion, model.easings.length + model.animations.length, "motion count covers curves + animation presets");
-assert(model.animations.length >= 2, "plate and text stepped entrance animation presets must be registered");
-assert.deepEqual(model.animations.map(a => a.key).sort(), ["plate_stepped_entrance", "text_stepped_entrance"], "animation presets cover plate and text entrances");
+assert(model.animations.length >= 1, "text stepped entrance animation preset must be registered");
+assert.deepEqual(model.animations.map(a => a.key).sort(), ["text_stepped_entrance"], "animation presets cover text entrance");
 assert.deepEqual(model.easings.map(e => e.key), ["spring"], "spring is the only motion curve");
-assert(Number.isInteger(model.titlePlate.maxChars) && model.titlePlate.maxChars > 0 && model.titlePlate.maxWidthRatio >= 1, "title plate limits must come from tokens");
 assert(!model.easings.some(e => e.key === "exitEase"), "exit must reuse a reversed curve, never a separate easing");
 for (const role of model.covered) {
   assert.equal(registry.library[role].shelf, "covered", "covered role must be marked in the registry: " + role);
@@ -81,7 +80,6 @@ for (const a of model.animations) {
   assert(a.meta.includes(a.fps + "fps"), "animation preset meta must show the clock: " + a.key);
   assert(!/[A-Za-z]+\(|drawQuadPlate|plateCN|\.json|\.js\b/.test(a.whenToUse + " " + a.avoid), "animation preset " + a.key + " copy leaks implementation terms");
 }
-assert(fs.readFileSync(path.join(root, "runtime/components.js"), "utf8").includes("stepped:true"), "plate entrance preset must drive the stepped geometry runtime");
 for (const e of model.easings) {
   assert(e.desc && e.zh && e.en && e.kind, "easing incomplete: " + e.key);
   assert(e.args.every(Number.isFinite), "easing args must be numeric: " + e.key);
@@ -96,7 +94,7 @@ assert(!template.includes('data-icon="'), "template must not hardcode icon tiles
 assert(!template.includes('class="scene-btn"'), "template must not hardcode preset buttons");
 assert(!template.includes('class="hero"') && !template.includes("brand-rail") && !template.includes('class="footer"'), "repository template must not carry landing-page bands");
 assert(template.includes('id="q"') && template.includes('class="rail"'), "repository template needs the sticky index rail with filter");
-for (const marker of ["<!-- SHELF_COMPONENTS -->", "<!-- SHELF_OBJECTS -->", "<!-- SHELF_ICONS -->", "<!-- SHELF_SCENE_BUTTONS -->", "<!-- SHELF_STATS -->", "<!-- SHELF_SEMANTICS -->", "<!-- SHELF_MOTION -->", "<!-- SHELF_ANIMATIONS -->", "<!-- SHELF_PLATE_RULE -->", "<!-- SHELF_EXTRA_COLORS -->", "<!-- SHELF_TYPE_SCALE -->", "<!-- SHELF_TYPE_META -->", "<!-- SHELF_ICON_META -->", "<!-- SHELF_RHYTHM -->", "<!-- SHELF_TIMING -->"]) {
+for (const marker of ["<!-- SHELF_COMPONENTS -->", "<!-- SHELF_OBJECTS -->", "<!-- SHELF_ICONS -->", "<!-- SHELF_SCENE_BUTTONS -->", "<!-- SHELF_STATS -->", "<!-- SHELF_SEMANTICS -->", "<!-- SHELF_MOTION -->", "<!-- SHELF_ANIMATIONS -->", "<!-- SHELF_EXTRA_COLORS -->", "<!-- SHELF_TYPE_SCALE -->", "<!-- SHELF_TYPE_META -->", "<!-- SHELF_ICON_META -->", "<!-- SHELF_RHYTHM -->", "<!-- SHELF_TIMING -->"]) {
   assert(template.includes(marker), "template missing placeholder " + marker);
 }
 for (const legacy of ["<!-- SHELF_PRESETS -->", "<!-- SHELF_PRIMITIVES -->", "<!-- SHELF_ASSETS -->"]) {
@@ -172,9 +170,8 @@ for (const a of model.animations) {
 }
 assert.equal((dom.match(/class="anim-card"/g) || []).length, model.animations.length, "one card per animation preset");
 assert.equal((dom.match(/class="anim-dir"/g) || []).length, model.animations.length, "one reverse toggle per animation preset");
-assert.equal((dom.match(/data-plate="/g) || []).length, 3, "three title plate variants must be shown live");
 assert(dom.includes('id="objects"') && dom.includes('id="components"'), "object motion needs its own section and components stay separate");
-for (const marker of ['href="preset-picker.html"', "GATE PASS", "组件", "物体运动", "动效", "标题底板"]) {
+for (const marker of ['href="preset-picker.html"', "GATE PASS", "组件", "物体运动", "动效"]) {
   assert(saved.includes(marker), "repository missing " + marker);
 }
 // Human-facing copy stays lean: at most 40% of the v1.14 vocabulary (3063 chars -> <= 1300).
@@ -187,7 +184,6 @@ for (const banned of ["PRESET CATALOG", "PRIMITIVES", "BRAND ASSETS", "ORPHAN", 
   assert(!dom.includes(banned), "repository exposes non-human implementation detail: " + banned);
 }
 assert(dom.includes('data-role="process"'), "process stays available as a layout-leaning component");
-assert(dom.includes('data-role="tag"'), "tag component must be collected on the shelf");
 for (const tier of model.semantics) {
   assert(dom.includes('data-tier="' + tier.tier + '"'), "repository missing semantic tier " + tier.tier);
   assert(dom.includes(esc(tier.job)), "repository missing semantic job for " + tier.tier);

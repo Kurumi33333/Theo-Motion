@@ -1,6 +1,6 @@
 # Runtime Library
 
-The approved reference work `examples/hd2d-texture-pipeline` (see [reference-work.md](reference-work.md)) is a production-quality sample: it shows how `background` (ascii-deconstruct), `promptInput`, `swatches`, `pillessTag`, `semantic`, `text / en / small`, `drawQuadPlate` and one declared `prototype-only` role (`pixel_tile_stage`) can be composed. It is a usage example, not a required kit or a blueprint: its component list belongs to its topic. Pick components by `weight` (`required` / `primary` / `supporting` / `rare`) together with `whenToUse` / `avoid` for the subject at hand, and never add a component just because the reference used it. `templates/` is a neutral starter skeleton.
+The approved reference work `examples/hd2d-texture-pipeline` (see [reference-work.md](reference-work.md)) is a production-quality sample: it shows how `background` (ascii-deconstruct), `promptInput`, `swatches`, `semantic`, `text / en / small` and one declared `prototype-only` role (`pixel_tile_stage`) can be composed. It is a usage example, not a required kit or a blueprint: its component list belongs to its topic. Pick components by `weight` (`required` / `primary` / `supporting` / `rare`) together with `whenToUse` / `avoid` for the subject at hand, and never add a component just because the reference used it. `templates/` is a neutral starter skeleton.
 
 All components consume theoryu brand tokens. Import them from runtime; do not recreate them in project code. The only exception is a component's registered self-built palette (`PROMPT_INPUT_PALETTE` for `prompt_input`): literals live in that single block and the rest of `runtime/components.js` stays token-only. A component-owned spring is a token too (`motion.promptSpring`, read by `promptInput`).
 
@@ -8,7 +8,6 @@ The repository site reads every component role, icon, primitive and preset from 
 
 | Module | Public API | Responsibility |
 |---|---|---|
-| geometry.js | drawQuadPlate, QUAD_GEOMETRY | IQD independent four-sided plates |
 | typography.js | text, en, small, serifDraw, serifMetrics, steppedCN, steppedEn | Theoryu Editorial vector text |
 | icons.js | semantic(name,x,y,size) | Deconstructed semantic glyphs, named keys and legacy IDs |
 | brand-backgrounds.js | brandBackground(t,mode,index,waves), brandBackgroundMode(job), brandGrid(t,opts), asciiDeconstructField(), armillaryField(), reelField(), headphoneField() | Semantic scene background fields and grid helper |
@@ -19,7 +18,7 @@ The repository site reads every component role, icon, primitive and preset from 
 | ocean.js | oceanRibbon(t,times,poses) | Layered flowing wave field |
 | presets.json | backgrounds[], default | Background preset catalog: selection guidance, weight, engine, scene, gate data source for shelf + picker |
 | shelf.cjs | buildModel(), buildShelfHtml(), buildAll(), serve() | Auto-collects registry/presets/tokens/assets into the repository site + picker route and serves both hot |
-| components.js | plateCN, pillessTag, arrow, grid, swatches, dotWave, background, header | Video-level reusable composition (arrow is an internal helper, retired from the public library; the `tag` role maps to `pillessTag`; `dot_wave` maps to `dotWave`) |
+| components.js | arrow, grid, swatches, dotWave, background | Video-level reusable composition (arrow is an internal helper, retired from the public library; `dot_wave` maps to `dotWave`) |
 | grammar.js | compare, flowNodes, spriteFrame, morphPolygon | Reusable explanation patterns (spriteFrame / morphPolygon retired from the public library) |
 | governance.js | element, motionkitTrace | Component scope and runtime audit |
 
