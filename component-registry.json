@@ -49,6 +49,16 @@
     ],
     "solid_3d": [
       "solid3d"
+    ],
+    "ui_cursor": [
+      "uiCursor",
+      "uiClick",
+      "uiDrag",
+      "uiDomCursor"
+    ],
+    "ui_surface": [
+      "uiSurface",
+      "uiDomStage"
     ]
   },
   "automatic": [
@@ -62,7 +72,9 @@
     "icon": "semantic_icon",
     "background": "brand_background",
     "scene_background": "brand_background",
-    "solid_glyph": "semantic_icon"
+    "solid_glyph": "semantic_icon",
+    "cursor": "ui_cursor",
+    "surface": "ui_surface"
   },
   "primitive": [
     "rect",
@@ -392,6 +404,32 @@
       "weight": "primary",
       "whenToUse": "文字特写镜头需要一个讲含义的 3D 主体时使用，按语义选形态：crystal 概念/结构，cube 单元/模块，die 抽选/随机，core 拆分/裂变，stack 层叠/图层，pyramid 层级，cylinder 数据/存储，sphere 整体，ring 循环/闭环，arrow 方向/流程，gem 价值/品质，voxels 像素/拼合。",
       "avoid": "不要同时放多个相同立体，也不要用在列表或小号标注里；不要用它替代已注册的语义图标。",
+      "source": [
+        "runtime/components.js"
+      ],
+      "shelf": "component"
+    },
+    "ui_cursor": {
+      "title": "UI Cursor & State",
+      "zh": "交互指针与联动",
+      "intro": "品牌原生矢量指针与交互状态同步：带弧线轨迹、速度微倾、点击波纹、拖放落区高亮与滑块实时联动。",
+      "where": "产品演示 / UI 操作流 / 交互触发与滑块检视镜头",
+      "weight": "primary",
+      "whenToUse": "演示软件功能、按钮触发、素材拖放或参数滑块实时联动时使用，遵循手先到状态才变的原则，全程保持品牌视觉无需外部系统外壳。",
+      "avoid": "不要用于纯概念排版或没有交互动作的静态镜头；不要在没有指针到达的情况下让控件自行跳变。",
+      "source": [
+        "runtime/components.js"
+      ],
+      "shelf": "component"
+    },
+    "ui_surface": {
+      "title": "Product UI Surface",
+      "zh": "仿真产品界面容器",
+      "intro": "悬浮在 TheoryU 品牌舞台之上的高仿真软件工作台容器：内置中性暗色/浅色工作室色板、无衬线 UI 排版层级、圆角卡片、按钮、滑块、棋盘格画布与多色像素绘制器，零 macOS 窗壳。",
+      "where": "产品功能演示 / 创作工具工作台 / SaaS 交互流程镜头",
+      "weight": "primary",
+      "whenToUse": "需要呈现真实可信的软件或 Web 产品界面时使用，将外层品牌舞台与内层产品 UI 视觉解耦，避免把品牌群青底色和 19px 像素大字硬套到产品界面本体上。",
+      "avoid": "不要用于纯品牌概念排版或不需要软件界面的章节；不要额外伪造 macOS 红黄绿窗口按钮或系统桌面壁纸。",
       "source": [
         "runtime/components.js"
       ],

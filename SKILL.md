@@ -38,3 +38,15 @@ Editing `runtime/`, `scripts/`, `brand/` or presets: bump version, `npm run relo
 
 ## Output
 Playable HTML, project source and storyboard; MP4 on request. Report actual checks and limitations.
+
+## Product & UI Demo Architecture (`ui_surface` + `ui_cursor`)
+- **Two-layer separation**: keep TheoryU brand tokens (`TOKENS.colors`, `Fusion Pixel`, `solid3d`, `ascii-deconstruct`) on the **outer stage and intro/outro beats**, while rendering authentic software/app interfaces inside `uiSurface(x, y, w, h, {theme:'dark'|'light'}, ui => ...)` (role `ui_surface`). Never force brand ultramarine `#2409A8` or 19px pixel text onto a realistic product UI, and never wrap it in macOS/OS desktop chrome.
+- **Prefer real HTML/CSS/SVG (`uiDomStage` + `uiDomCursor`) for realistic software UI**: mount real DOM/CSS/SVG over the `<canvas>` stage with `uiDomStage(id, {theme, html, css}, api => ...)` and float crisp SVG pointers with `uiDomCursor(id, t, keyframes)`. Use Canvas `uiSurface` only for lightweight schematic UI.
+- **Anti-AI-slop product UI rules (mandatory)**:
+  1. **One protagonist per beat + camera framing (`api.focus(cx, cy, zoom)`)**: never dump sidebar + toolbar + inspector + status pills + export bar all at 1:1 on one static dashboard screen; push in for close-ups on the active action (drag, click, scrub) and pull back for the reveal.
+  2. **Restrained real-software copy**: ban marketing/AI-slop badges (`✦ 一键生成`, `比例误差 0 px`, `像素对齐`, `比例锁定`) and loud neon green/blue block buttons; use real filenames (`knight_v2.ase`), hairline SVG tool icons, subtle selection states, and generous whitespace.
+  3. **Critically-damped spring virtual camera + clustered zooms**: drive `api.focus(cx, cy, zoom)` with a deterministic 120Hz critically-damped spring (`zeta = 1.0`, zero overshoot, `wPos ≈ 8.4`, `wZoom ≈ 7.6`) in logarithmic zoom space (`ln(zoom)`) for $C^\infty$ velocity continuity—never piecewise start-stop keyframes or continuous micro-zoom drift during holds. Cluster closely related toolbar actions into **one continuous zoom** (lead-in ~0.35s before click, rock-steady hold, airy release to `1.00x`). Note: `clamp(x)` in runtime is 1-arg `[0,1]`, so bound timeline `t` with `Math.max(0, Math.min(D, t))`. Keep cursor travel crisp via `uiDomCursor` asymmetric fast-attack curves and keep 4-step demos to 12–15s.
+  4. **Restrained cursor physics**: `uiDomCursor` enforces `0°` tilt on short moves (`<= 220px`), `<= 4°` lean on long moves, `0.88x` click press + `2px` dip, and subtle `0.28` ring opacity — with zero macOS window chrome.
+
+## Product & UI Demo Interaction (`ui_cursor`)
+- For software or product demos, reuse `uiCursor(t, keyframes)`, `uiClick(t, at)` and `uiDrag(t, from, to, start, dur)` from `runtime/components.js` (role `ui_cursor`). Follow **hand-first state changes**: the brand-native vector cursor arrives, hesitates, clicks or drags, and only then does the target button, drop zone, slider or preview react — keeping pure TheoryU brand visuals with zero external OS chrome.

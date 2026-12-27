@@ -556,6 +556,56 @@ code{font-family:var(--type);letter-spacing:.02em}
   prompt_input(t){
    stage();
    promptInput(480,468,t,{width:656,prompt:"按照此风格给我做一个草地的变体。",model:"Banana 3",refLabel:"母版_土地",showRef:true,loop:4.6});
+  },
+  ui_surface(t){
+   const lt=t%4;
+   const clk=uiClick(lt,1.6,0.26);
+   uiSurface(140,80,680,500,{theme:'dark',radius:14},ui=>{
+    ui.panel(20,20,640,46,{radius:10});
+    ui.text('Studio Workspace',38,43,{size:14,weight:600});
+    ui.badge(clk.done?'GENERATED':'READY',642,43,{align:'right',bg:clk.done?ui.pal.successSoft:ui.pal.accentSoft,color:clk.done?ui.pal.success:ui.pal.accentHover});
+    ui.checker(20,82,420,396,12,10);
+    ui.panel(456,82,204,396,{radius:10});
+    ui.text('Inspector',474,106,{size:13,weight:600});
+    ui.slider(474,160,168,ease(clamp((lt-0.4)/1.2)),{active:lt>0.4&&lt<1.6,stops:[0,0.5,1]});
+    ui.button(clk.done?'Done':'Generate',474,418,168,40,{primary:true,success:clk.done,scale:clk.scale});
+   });
+   uiCursor(lt,[
+    {t:0.0,x:320,y:260,mode:'arrow'},
+    {t:1.1,x:698,y:518,mode:'pointer',arc:18},
+    {t:1.6,x:698,y:518,mode:'pointer',click:true},
+    {t:2.8,x:420,y:320,mode:'arrow',arc:-20},
+    {t:4.0,x:420,y:320,mode:'arrow'}
+   ],{size:24,style:'studio'});
+  },
+  ui_cursor(t){
+   stage();
+   const C=TOKENS.colors,lt=t%4.2;
+   const dg=uiDrag(lt,[210,360],[480,360],.45,.85,{arc:24});
+   const ck=uiClick(lt,1.95,.24);
+   const sb=uiDrag(lt,[340,510],[620,510],2.45,1.05,{arc:0});
+   // Drop zone & dragged chip
+   rect(420,304,120,112,C.cobaltStrong);
+   line(420,304,540,304,dg.glow>.05?C.aqua:C.lineDepth,dg.glow>.05?3:1.8);
+   line(420,416,540,416,dg.glow>.05?C.aqua:C.lineDepth,dg.glow>.05?3:1.8);
+   const cx=dg.dropped?480:dg.x,cy=dg.dropped?360:dg.y;
+   rect(cx-36,cy-36,72,72,dg.dropped?C.oceanMid:C.blue);
+   // Action button
+   const bw=164*ck.scale,bh=46*ck.scale;
+   rect(720-bw/2,360-bh/2,bw,bh,ck.done?C.aqua:C.oceanMid);
+   small(ck.done?"已触发":"点击触发",720,367,ck.done?C.ink:C.paper,"center");
+   // Linked slider
+   rect(340,506,280,8,C.cobaltStrong);
+   rect(340,506,Math.max(8,280*sb.k),8,C.aqua);
+   circ(340+280*sb.k,510,11,C.paper);
+   uiCursor(lt,[
+    {t:0,x:140,y:420,mode:"arrow"},
+    {t:.45,x:210,y:360,mode:"grab"},
+    {t:1.30,x:480,y:360,mode:"grab"},
+    {t:1.95,x:720,y:360,mode:"pointer",click:true},
+    {t:2.45,x:340,y:510,mode:"grab"},
+    {t:3.50,x:620,y:510,mode:"grab"}
+   ]);
   }
  };
  /* DEMOS_END */

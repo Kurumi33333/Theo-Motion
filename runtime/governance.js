@@ -18,6 +18,7 @@ function installTrace(){
  morphPolygon=wrap('morphPolygon',morphPolygon);track=wrap('track',track);sharedPose=wrap('sharedPose',sharedPose);pathPoint=wrap('pathPoint',pathPoint);
  grid=wrap('grid',grid);arrow=wrap('arrow',arrow);swatches=wrap('swatches',swatches);brandGrid=wrap('brandGrid',brandGrid);
  dotWave=wrap('dotWave',dotWave);solid3d=wrap('solid3d',solid3d);promptInput=wrap('promptInput',promptInput);
+ uiCursor=wrap('uiCursor',uiCursor);uiClick=wrap('uiClick',uiClick);uiDrag=wrap('uiDrag',uiDrag);uiSurface=wrap('uiSurface',uiSurface);uiDomStage=wrap('uiDomStage',uiDomStage);uiDomCursor=wrap('uiDomCursor',uiDomCursor);
  brandBackground=wrap('brandBackground',brandBackground);asciiDeconstructField=wrap('asciiDeconstructField',asciiDeconstructField);
  armillaryField=wrap('armillaryField',armillaryField);reelField=wrap('reelField',reelField);headphoneField=wrap('headphoneField',headphoneField);
 }
