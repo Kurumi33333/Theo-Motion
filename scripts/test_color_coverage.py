@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = [("repository", ROOT / "preview/index.html"), ("picker", ROOT / "preview/preset-picker.html")]
-CANVAS = (36, 9, 168)
+CANVAS = (12, 26, 75)
 
 
 def split(png_bytes):
@@ -25,7 +25,7 @@ def split(png_bytes):
             accent += 1
         elif r > 200 and g > 215 and b > 225:
             frost += 1
-        elif b > 100 and r < 90 and g < 130:
+        elif b >= 60 and r < 90 and g < 130 and b > r * 1.5 and b > g * 1.2:
             deep += 1
     return {
         "size": image.size,
@@ -47,7 +47,7 @@ with sync_playwright() as p:
         page.wait_for_timeout(700)
         stats = split(page.screenshot(full_page=True))
         background = page.evaluate("getComputedStyle(document.body).backgroundColor")
-        assert background == "rgb(36, 9, 168)", f"{label}: page base must be the ultramarine canvas, got {background}"
+        assert background == "rgb(12, 26, 75)", f"{label}: page base must be the ultramarine canvas, got {background}"
         assert stats["canvas"] == CANVAS, f"{label}: bottom corner must stay on canvas, got {stats['canvas']}"
         assert stats["deep"] >= 60.0, f"{label}: deep canvas too small ({stats['deep']:.2f}%)"
         assert stats["accent"] <= 10.0, f"{label}: accent coverage too high ({stats['accent']:.2f}%)"

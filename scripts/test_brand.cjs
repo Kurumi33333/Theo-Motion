@@ -12,7 +12,7 @@ assert(fs.existsSync(path.join(root,fontsCfg.primary.regular))&&fs.existsSync(pa
 assert(fs.existsSync(path.join(root,fallback.regular))&&fs.existsSync(path.join(root,fallback.bold)),'fallback font files missing');
 assert(lock.sha256['brand/fonts.json']);assert(lock.sha256[fontsCfg.primary.regular]);
 assert.deepEqual(Object.keys(manifest.pigments),['cyan','cobalt','ultramarine','frost']);
-assert.deepEqual(manifest.pigments,{cyan:'#42E8FF',cobalt:'#245BCF',ultramarine:'#2409A8',frost:'#EAF7FF'});
+assert.deepEqual(manifest.pigments,{cyan:'#3CE8FF',cobalt:'#1D56E0',ultramarine:'#0C1A4B',frost:'#EAF8FF'});
 assert.equal(tokens.brand.source.revision,manifest.source.revision);
 assert(manifest.motion.spring&&Number.isFinite(manifest.motion.spring.stiffness)&&Number.isFinite(manifest.motion.spring.damping)&&Number.isFinite(manifest.motion.spring.mass),'brand spring curve missing');
 assert(!manifest.motion.settleEase&&!manifest.motion.waterEase&&!manifest.motion.exitEase,'only the spring curve is live; settle/water/exit curves must be gone');

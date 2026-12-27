@@ -3,7 +3,7 @@ name: motionkit
 description: Create consistent MG educational videos and technical explainers on the theoryu. brand system with reusable motion components, ASCII 3D backgrounds, hard density and self-check gates, and deterministic HTML-to-MP4 export.
 compatibility: Node 18+, npm, Python 3.10+, Playwright Chromium, Pillow, fontTools[woff], FFmpeg and ffprobe. Fonts are vendored.
 metadata:
-  version: "1.40.0"
+  version: "1.41.0"
   author: "theo"
 ---
 # theoryu. motion
@@ -40,7 +40,7 @@ Editing `runtime/`, `scripts/`, `brand/` or presets: bump version, `npm run relo
 Playable HTML, project source and storyboard; MP4 on request. Report actual checks and limitations.
 
 ## Product & UI Demo Architecture (`ui_surface` + `ui_cursor`)
-- **Two-layer separation**: keep TheoryU brand tokens (`TOKENS.colors`, `Fusion Pixel`, `solid3d`, `ascii-deconstruct`) on the **outer stage and intro/outro beats**, while rendering authentic software/app interfaces inside `uiSurface(x, y, w, h, {theme:'dark'|'light'}, ui => ...)` (role `ui_surface`). Never force brand ultramarine `#2409A8` or 19px pixel text onto a realistic product UI, and never wrap it in macOS/OS desktop chrome.
+- **Two-layer separation**: keep TheoryU brand tokens (`TOKENS.colors`, `Fusion Pixel`, `solid3d`, `ascii-deconstruct`) on the **outer stage and intro/outro beats**, while rendering authentic software/app interfaces inside `uiSurface(x, y, w, h, {theme:'dark'|'light'}, ui => ...)` (role `ui_surface`). Never force brand ultramarine `#0C1A4B` or 19px pixel text onto a realistic product UI, and never wrap it in macOS/OS desktop chrome.
 - **Prefer real HTML/CSS/SVG (`uiDomStage` + `uiDomCursor`) for realistic software UI**: mount real DOM/CSS/SVG over the `<canvas>` stage with `uiDomStage(id, {theme, html, css}, api => ...)` and float crisp SVG pointers with `uiDomCursor(id, t, keyframes)`. Use Canvas `uiSurface` only for lightweight schematic UI.
 - **Anti-AI-slop product UI rules (mandatory)**:
   1. **One protagonist per beat + camera framing (`api.focus(cx, cy, zoom)`)**: never dump sidebar + toolbar + inspector + status pills + export bar all at 1:1 on one static dashboard screen; push in for close-ups on the active action (drag, click, scrub) and pull back for the reveal.

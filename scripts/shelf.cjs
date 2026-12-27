@@ -398,7 +398,7 @@ function buildShelfHtml({ serve = false } = {}) {
   const pkg = json("package.json");
   const tokens = json("runtime/tokens.json");
   const model = buildModel();
-  const prelude = "const TOKENS=" + JSON.stringify(tokens).replace(/</g, "\\u003c") + ";\nconst W=960,H=720,D=30,T=[0,4,8,12,16,20,24,28,30];let c=null;\nconst {ink,paper,blue,aqua,dim,white}=TOKENS.colors;\nconst S=(t,a,b)=>ease((t-a)/(b-a));\n"
+  const prelude = "const TOKENS=" + JSON.stringify(tokens).replace(/</g, "\\u003c") + ";\nconst W=960,H=720,D=30,T=[0,4,8,12,16,20,24,28,30];let c=null;\nconst {ink,paper,blue,aqua,dim,white}=TOKENS.colors;\nconst S=(t,a,b)=>ease((t-a)/(b-a));const ep=(t,a,b)=>out((t-a)/(b-a));\n"
     + "const PREVIEW_FONT=(TOKENS.brand&&TOKENS.brand.roles&&TOKENS.brand.roles.type)||('\"'+TOKENS.fonts.display+'\",monospace');\n"
     + "function serifMetrics(value,size,weight=700){c.save();c.font=weight+' '+size+'px '+PREVIEW_FONT;const m=c.measureText(String(value));c.restore();return {width:m.width,actualBoundingBoxAscent:m.actualBoundingBoxAscent||size*.8,actualBoundingBoxDescent:m.actualBoundingBoxDescent||size*.2}}\n"
     + "function serifDraw(value,x,y,size,{weight=700,align='left',italic=false}={}){c.save();c.font=weight+' '+size+'px '+PREVIEW_FONT;c.textBaseline='alphabetic';c.textAlign='left';const m=c.measureText(String(value)),off=align==='center'?-m.width/2:['right','end'].includes(align)?-m.width:0;c.translate(x+off,y);if(italic)c.transform(1,0,-.13,1,0,0);c.fillText(String(value),0,0);c.restore()}\n";

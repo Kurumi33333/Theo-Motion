@@ -4,7 +4,7 @@ The local Theo-Motion manifest is the single source of truth. MotionKit is a dyn
 
 Canonical source: brand/theoryu.tokens.json in Theo-Motion.
 
-The four independent pigments are cyan (#42E8FF), cobalt (#245BCF), ultramarine (#2409A8), and frost (#EAF7FF). All other roles, tints, transparencies and gradients must be derived from these anchors. Do not add independent colors.
+The four independent pigments are cyan (#3CE8FF), cobalt (#1D56E0), ultramarine (#0C1A4B, deep-sea midnight cobalt), and frost (#EAF8FF). All other roles, tints, transparencies and gradients must be derived from these anchors. Do not add independent colors.
 
 ## Color semantics: area follows role
 

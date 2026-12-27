@@ -124,7 +124,7 @@ function solid3d(kind,cx,cy,radius,rxDeg,ryDeg,rzDeg,lit=1,m=null){
  /* Reference-work 3D icons (drawDie3D / drawCube3D / drawTileStack3D / drawNormalCrystal3D) as one shared component.
     Faces are lit in three hard brand-colour tiers; deconstruction = whole blocks split apart and linked (spread), never shattered faces.
     m={t,start,end,from:[dx,dy]} adds the built-in entrance (tumble + two-hop bounce, spring spread, lock pop, idle breath) and exit (extra rotation, slide back, blocks fly apart). */
- if(m&&m.t!=null){const tt=m.t,s0=m.start,e0=m.end,fr=m.from||[-68,0],outp=S(tt,e0-.3,e0),u=clamp((tt-s0)/.6),ro=out(u),a=ep(tt,s0,s0+.18)*(1-outp);
+ if(m&&m.t!=null){const tt=m.t,s0=m.start,e0=m.end,fr=m.from||[-68,0],outp=S(tt,e0-.3,e0),u=clamp((tt-s0)/.6),ro=out(u),a=out((tt-s0)/.18)*(1-outp);
   if(a<=.005)return;
   const hop=u<1?(u<.58?Math.sin(u/.58*Math.PI)*.9*radius:Math.sin((u-.58)/.42*Math.PI)*.3*radius):0,lk=tt-s0-.6,pop=lk>=0?1+.1*(1-clamp(limitedSpring(lk))):1,br=lk>=0?Math.sin(lk*4.5)*3:0,spread=mix(.2,1,Math.min(1.08,Math.max(0,limitedSpring(tt-s0))))+.45*outp;
   alpha(a,()=>solid3d(kind,cx+mix(fr[0],0,ro)+fr[0]*.5*outp,cy+mix(fr[1],0,ro)+fr[1]*.5*outp-hop+Math.sin(tt*2.6)*3,radius*pop,rxDeg+mix(-300,0,ro)+br+75*outp,ryDeg+mix(-420,0,ro)+br*.8-110*outp,rzDeg+mix(-150,0,ro)-45*outp,kind==='crystal'?lit*S(tt,s0+.3,s0+1):lit,{spread}));return}

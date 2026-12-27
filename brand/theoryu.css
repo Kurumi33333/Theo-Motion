@@ -2,10 +2,10 @@
 @font-face{font-family:"Fusion Pixel 12px Mono zh-Hans";src:url("../brand/fonts/fusion-pixel-12px-monospaced-zh_hans.ttf") format("truetype");font-weight:400;font-display:swap}
 @font-face{font-family:"Fusion Pixel 12px Mono zh-Hans";src:url("../brand/fonts/fusion-pixel-12px-monospaced-zh_hans.ttf") format("truetype");font-weight:700;font-display:swap}
 :root{
---brand-cyan:#42E8FF;
---brand-cobalt:#245BCF;
---brand-ultramarine:#2409A8;
---brand-frost:#EAF7FF;
+--brand-cyan:#3CE8FF;
+--brand-cobalt:#1D56E0;
+--brand-ultramarine:#0C1A4B;
+--brand-frost:#EAF8FF;
 --surface:color-mix(in srgb,var(--brand-cyan) 85%,var(--brand-cobalt));
 --pale:color-mix(in srgb,var(--brand-cyan) 64%,var(--brand-cobalt));
 --ink:var(--brand-ultramarine);
