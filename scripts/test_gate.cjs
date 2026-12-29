@@ -105,3 +105,40 @@ assert.equal(pbLine.status,'BLOCK');assert(pbLine.issues.some(i=>i.code==='PROGR
 const pbRect=check(job,"function drawContent(t){element('p',()=>{swatches([aqua],0,0,10,10);rect(48,677,864,3,aqua)})}",reuse);
 assert.equal(pbRect.status,'BLOCK');assert(pbRect.issues.some(i=>i.code==='PROGRESS_BAR_FORBIDDEN'),'bottom footer bar rect must be blocked');
 console.log('PASS progress bar and header icon prohibitions');
+
+// v1.42.0 gate rules: ALPHA_FRAME_FLICKER, CLICK_CAUSAL_WINDOW, BRAND_LOGO_PLACEHOLDER
+{
+ const {checkAlphaFlicker} = require("./gate.cjs");
+ const okFlicker = checkAlphaFlicker([29400, 29500, 29100, 28900, 28800], "WALK_BACK_ALPHA16");
+ assert.equal(okFlicker.length, 0);
+ const badFlicker = checkAlphaFlicker([29400, 29500, 29100, 19232, 28800], "WALK_BACK_ALPHA16");
+ assert.equal(badFlicker.length, 1);
+ assert.equal(badFlicker[0].code, "ALPHA_FRAME_FLICKER");
+ assert(badFlicker[0].msg.includes("WALK_BACK_ALPHA16[3]"));
+ console.log("PASS alpha frame flicker detection");
+
+ const clickBad = check(
+  job,
+  'function drawContent(t){element("cur",()=>{uiDomCursor("c",t,[{t:10.5,x:100,y:100,click:true,zoomWindow:[8.0,9.5]}]);});}',
+  {elements:[{id:"cur",role:"ui_cursor",reuse:true}]},
+  "code"
+ );
+ assert(clickBad.issues.some(i => i.code === "CLICK_CAUSAL_WINDOW"), "Expected CLICK_CAUSAL_WINDOW");
+ const clickOk = check(
+  job,
+  'function drawContent(t){element("cur",()=>{uiDomCursor("c",t,[{t:8.8,x:100,y:100,click:true,zoomWindow:[8.0,9.5]}]);});}',
+  {elements:[{id:"cur",role:"ui_cursor",reuse:true}]},
+  "code"
+ );
+ assert(!clickOk.issues.some(i => i.code === "CLICK_CAUSAL_WINDOW"), "Unexpected CLICK_CAUSAL_WINDOW");
+ console.log("PASS click causal window detection");
+
+ const logoRev = check(
+  job,
+  'function drawContent(t){element("ui",()=>{const html=`<div class="hp-logo">H</div>`;uiDomStage("s",{html},()=>{});});}',
+  {elements:[{id:"ui",role:"ui_surface",reuse:true}]},
+  "code"
+ );
+ assert(logoRev.review.some(r => r.id === "brand_logo"), "Expected BRAND_LOGO_PLACEHOLDER review");
+ console.log("PASS brand logo placeholder review");
+}

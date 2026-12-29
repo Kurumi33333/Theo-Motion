@@ -1,5 +1,5 @@
 {
-  "version": "1.41.0",
+  "version": "1.42.0",
   "components": {
     "text": [
       "text",
@@ -54,11 +54,21 @@
       "uiCursor",
       "uiClick",
       "uiDrag",
-      "uiDomCursor"
+      "uiDomCursor",
+      "uiPinchDrag"
     ],
     "ui_surface": [
       "uiSurface",
       "uiDomStage"
+    ],
+    "crt_gate": [
+      "crtGate"
+    ],
+    "skin_swap_compare": [
+      "skinSwapCompare"
+    ],
+    "brand_lockup": [
+      "brandLockup"
     ]
   },
   "automatic": [
@@ -430,6 +440,45 @@
       "weight": "primary",
       "whenToUse": "需要呈现真实可信的软件或 Web 产品界面时使用，将外层品牌舞台与内层产品 UI 视觉解耦，避免把品牌群青底色和 19px 像素大字硬套到产品界面本体上。",
       "avoid": "不要用于纯品牌概念排版或不需要软件界面的章节；不要额外伪造 macOS 红黄绿窗口按钮或系统桌面壁纸。",
+      "source": [
+        "runtime/components.js"
+      ],
+      "shelf": "component"
+    },
+    "crt_gate": {
+      "title": "Vintage CRT Gate",
+      "zh": "复古 CRT 开关机转场",
+      "intro": "克制低亮度（brightness ≤ 1.22）的复古显像管开关机转场：0.34s 干脆展开、0.38s 逆向收起，含中性象牙灰 1.5px 扫线、轻微 RGB 错位与暗角扫描线。",
+      "where": "仿真 UI 工作台进出场 / 模式切换转场",
+      "weight": "supporting",
+      "whenToUse": "需要让 uiDomStage 或仿真产品界面在进入和退出品牌舞台时获得干脆利落的复古显像管开关机质感时使用。",
+      "avoid": "不要调高亮度过曝，不要把展开/收起拉长拖沓，也不要用于纯文字章节切换。",
+      "source": [
+        "runtime/components.js"
+      ],
+      "shelf": "component"
+    },
+    "skin_swap_compare": {
+      "title": "In-Place Skin Swap",
+      "zh": "原位零文字对比台",
+      "intro": "固定画幅原位叠放多张资产：前半段扫描线擦除展示细节，后半段 0.28s 短节拍快切验证轮廓与体格 100% 锁定，全程零文字干扰。",
+      "where": "角色换皮 / 风格迁移 / 重绘一致性验证镜头",
+      "weight": "supporting",
+      "whenToUse": "需要直观证明多套换皮、重绘或风格迁移资产在体格与轮廓上完全一致时使用。",
+      "avoid": "不要在对比画幅周围堆叠多余标签或说明文字，也不要改变不同资产的缩放与锚点。",
+      "source": [
+        "runtime/components.js"
+      ],
+      "shelf": "component"
+    },
+    "brand_lockup": {
+      "title": "Official Brand Lockup",
+      "zh": "高保真官方品牌尾帧",
+      "intro": "支持传入真实官方 Logo 图，自带体积光晕、弹性入场、斜向玻璃扫光、渐变字标、官方标语与磨砂域名胶囊的交错浮现。",
+      "where": "全片收尾品牌定版镜头",
+      "weight": "primary",
+      "whenToUse": "作品结尾需要高保真呈现合作产品或官方品牌定版时使用，替代硬编码的单字母方块。",
+      "avoid": "不要在没有官方 Logo 时把单字母占位块当最终交付；不要堆叠多余副标题或联系方式。",
       "source": [
         "runtime/components.js"
       ],

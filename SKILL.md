@@ -3,7 +3,7 @@ name: motionkit
 description: Create consistent MG educational videos and technical explainers on the theoryu. brand system with reusable motion components, ASCII 3D backgrounds, hard density and self-check gates, and deterministic HTML-to-MP4 export.
 compatibility: Node 18+, npm, Python 3.10+, Playwright Chromium, Pillow, fontTools[woff], FFmpeg and ffprobe. Fonts are vendored.
 metadata:
-  version: "1.41.0"
+  version: "1.42.0"
   author: "theo"
 ---
 # theoryu. motion
@@ -50,3 +50,11 @@ Playable HTML, project source and storyboard; MP4 on request. Report actual chec
 
 ## Product & UI Demo Interaction (`ui_cursor`)
 - For software or product demos, reuse `uiCursor(t, keyframes)`, `uiClick(t, at)` and `uiDrag(t, from, to, start, dur)` from `runtime/components.js` (role `ui_cursor`). Follow **hand-first state changes**: the brand-native vector cursor arrives, hesitates, clicks or drags, and only then does the target button, drop zone, slider or preview react — keeping pure TheoryU brand visuals with zero external OS chrome.
+
+## Real-Asset Pipeline & UI Director Rules (v1.42.0)
+- **特写与动作的因果铁律 (`CLICK_CAUSAL_WINDOW`)**：镜头推近到控件后必须立刻触发点击并完成状态变化（例如抽屉关闭、按钮触发），状态落地后再拉远；严禁“特写到位干等”或“镜头缩回全景后才执行动作”（要求 `zoomInEnd <= clickT <= zoomOutStart`）。
+- **多实例“2 + N 瀑布流”节奏法则**：同构操作（如 5 次换皮、批量资产生成）只完整演示前 2 次“特写打字 → 点击 → `dotWave` 加载”，剩余项直接在全景下用错峰 `dotWave` 并发完成，避免机械重复凑时长。
+- **移动端可读性与仿真 UI 比例**：算法拆解帧对比优先使用 `2×N` / `3×N` 网格放大单帧面积，不要挤成单行细条；仿真 UI 按钮严格 `fit-content` + 紧凑高度（`28–32px`），禁止拉成通栏长条；外阴影柔化收敛，避免被舞台边缘裁切。
+- **管线资产一贯性**：像素化/降色步骤之后的章节（如循环帧检测、最终交付）必须严格使用该阶段产出的真实像素化透明帧，禁止混用前一阶段的未像素化抠图素材；透明序列帧须通过 `chroma_key_safe.py` 与 `ALPHA_FRAME_FLICKER`（单帧相对中位数掉帧不得超过 15%）。
+- **时间轴停泊与双时钟规范**：当用时间映射（`mapOrigTime`）停泊主时间轴去驱动独立章节时，所有局部组件（如 `dotWave`、光标、镜头）必须显式传入真实播放时间 `tRaw`，避免误读停泊后的 `t` 导致加载动画卡死。
+- **官方品牌尾帧与全段零报错巡检**：品牌尾帧与侧边栏优先接入真实官方 Logo 与 `brandLockup`（`BRAND_LOGO_PLACEHOLDER` 提醒单字母占位块）；构建后用 `node scripts/playwright_smoke.cjs <output.html>` 巡检全时间轴零 `pageerror`。

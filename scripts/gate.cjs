@@ -145,9 +145,45 @@ function check(job,source,plan,mode='code'){
   if(n.type==='Literal'&&typeof n.value==='string'&&/^#[0-9a-f]{3,8}$/i.test(n.value))fail('RAW_COLOR','Use TOKENS.colors instead of '+n.value);
  });
  for(const id of ids)if(!seen.has(id))fail('MISSING_SCOPE',id+' is planned but not implemented');
+ // CLICK_CAUSAL_WINDOW: if a uiDomCursor click keyframe declares zoomWindow:[zoomInEnd,zoomOutStart], click t must fall inside it
+ if(mode==='code'&&source){
+  const reClick=/\{[^{}]*click\s*:\s*true[^{}]*\}/g;
+  let m;
+  while((m=reClick.exec(source))!==null){
+   const block=m[0];
+   const tm=block.match(/\bt\s*:\s*([0-9]+(?:\.[0-9]+)?)/);
+   const zm=block.match(/zoomWindow\s*:\s*\[\s*([0-9]+(?:\.[0-9]+)?)\s*,\s*([0-9]+(?:\.[0-9]+)?)\s*\]/);
+   if(tm&&zm){
+    const ct=Number(tm[1]),z0=Number(zm[1]),z1=Number(zm[2]);
+    if(ct<z0||ct>z1)fail('CLICK_CAUSAL_WINDOW','Cursor click at t='+ct+' falls outside close-up zoomWindow ['+z0+', '+z1+']');
+   }
+  }
+  // BRAND_LOGO_PLACEHOLDER: single-letter text placeholder inside brand lockup / sidebar logo without explicit placeholderLogo:true
+  const hasPlaceholderOpt=/placeholderLogo\s*:\s*true/.test(source);
+  if(!hasPlaceholderOpt&&/(class="hp-logo"[^>]*>\s*[A-Z]\s*<\/div>|id="hp-brand-end"[\s\S]{0,420}>\s*[A-Z]\s*<\/div>)/.test(source)){
+   review.push({id:'brand_logo',role:'brand_lockup',reason:'Single-letter brand logo placeholder detected; wire official brand logo asset or set placeholderLogo:true',onboarding:'review',library:true});
+  }
+ }
  return {status:issues.length?'BLOCK':review.length?'REVIEW':'PASS',issues,review,onboarding,heroText,icon3d,solidStatic,source_sha256:digest(source),plan_sha256:digest(JSON.stringify(plan)),job_sha256:digest(JSON.stringify(job))};
 }
-module.exports={check};
+
+function checkAlphaFlicker(counts, label, maxDrop = 0.15) {
+ if (!Array.isArray(counts) || counts.length < 3) return [];
+ const sorted = counts.slice().sort((a, b) => a - b);
+ const mid = Math.floor(sorted.length / 2);
+ const med = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+ if (med <= 0) return [];
+ const out = [];
+ for (let i = 0; i < counts.length; i++) {
+  const drop = (med - counts[i]) / med;
+  if (drop > maxDrop) {
+   out.push({ code: 'ALPHA_FRAME_FLICKER', msg: label + '[' + i + '] opaque pixels dropped ' + (drop * 100).toFixed(1) + '% below median (' + counts[i] + ' vs ' + Math.round(med) + ')' });
+  }
+ }
+ return out;
+}
+
+module.exports={check,checkAlphaFlicker};
 if(require.main===module){
  try{
   const mode=process.argv[2],project=path.resolve(process.argv[3]||'.');
@@ -181,6 +217,24 @@ if(require.main===module){
      break;
     }
    }
+  }
+  if(mode==='code'&&job.assetsFile){
+   const assetsPath=path.resolve(project,job.assetsFile);
+   if(fs.existsSync(assetsPath)){
+    const cp=require('child_process');
+    for(const py of ['python3','python']){
+     const res=cp.spawnSync(py,[path.resolve(__dirname,'chroma_key_safe.py'),'--check-json',assetsPath],{encoding:'utf8'});
+     if(res.error)continue;
+     try{for(const i of JSON.parse(res.stdout).issues)r.issues.push(i)}catch(e){}
+     break;
+    }
+   }
+  }
+  const smokeIdx=process.argv.indexOf('--smoke');
+  if(mode==='code'&&smokeIdx>=0&&process.argv[smokeIdx+1]){
+   const {runSmoke}=require(path.resolve(__dirname,'playwright_smoke.cjs'));
+   const sr=runSmoke(process.argv[smokeIdx+1],{duration:job.duration||30});
+   for(const i of sr.issues)r.issues.push(i);
   }
   if(r.issues.length)r.status='BLOCK';
   console.log(JSON.stringify(r,null,2));process.exitCode=r.status==='BLOCK'?1:0;

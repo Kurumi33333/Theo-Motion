@@ -606,6 +606,28 @@ code{font-family:var(--type);letter-spacing:.02em}
     {t:2.45,x:340,y:510,mode:"grab"},
     {t:3.50,x:620,y:510,mode:"grab"}
    ]);
+   uiPinchDrag(lt,[210,360],[480,360],.45,.85,{arc:-26});
+  },
+  crt_gate(t){
+   stage();
+   const lt=t%2.8;
+   const g=crtGate(180,120,600,420,lt,{onAt:0.2,onDur:0.34,offAt:1.95,offDur:0.38});
+   if(g.opacity>0.02&&g.scaleY>0.04){
+    c.save();c.globalAlpha=g.opacity;
+    c.translate(480,330);c.scale(g.scaleX,g.scaleY);
+    rect(-280,-190,560,380,TOKENS.colors.cobaltStrong);
+    small("CRT GATE",0,6,TOKENS.colors.aqua,"center");
+    c.restore();
+   }
+  },
+  skin_swap_compare(t){
+   stage();
+   const C=TOKENS.colors,lt=t%4.2;
+   skinSwapCompare(220,140,520,380,lt,[C.cobaltStrong,C.blue,C.oceanMid,C.aqua],{wipeDur:0.75,beatDur:0.28});
+  },
+  brand_lockup(t){
+   stage();
+   brandLockup(480,350,t%3.2,{title:"Theo",accent:"Motion",tagline:"高保真官方品牌定版",domain:"theoryu.design"});
   }
  };
  /* DEMOS_END */
