@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sound system tests: frequency budget, brightness/tonality guard, loudness target, library policy, shipped cue sheets."""
+"""Sound system tests: real-sample-only policy, frequency budget, brightness/tonality guard, loudness target, library policy, shipped cue sheets."""
 import json, sys
 from pathlib import Path
 import numpy as np
@@ -16,17 +16,34 @@ def check(cond, msg):
     ok.append(msg)
 
 
+def sample_cue(t, file="嗖嗖声/柔和转场音效.mp3", start=0.0, dur=0.5, gain=0.35, **kw):
+    c = {"t": t, "sfx": "sample", "file": file, "start": start, "dur": dur, "gain": gain}
+    c.update(kw)
+    return c
+
+
+def test_bell_stereo(dur=1.3):
+    t = np.arange(int(dur * sfx.SR)) / sfx.SR
+    y = np.sin(2 * np.pi * 1568 * t) * 0.5 * np.exp(-t / 0.9) + np.sin(2 * np.pi * 2349 * t) * 0.2 * np.exp(-t / 0.5)
+    return np.stack([y, y], axis=1)
+
+
+# 0. procedural / synthesized SFX and fallback are strictly forbidden
+check(list(sfx.RENDER.keys()) == ["sample"], "RENDER exposes only real library 'sample' cues")
+for bad in ("soft_tap", "typing", "intro_swell", "die_roll", "ui_open", "clack"):
+    check(any("forbidden" in e for e in sfx.validate([{"t": 1.0, "sfx": bad}], 20)), "procedural sfx '%s' is rejected" % bad)
+check(any("fallback" in e for e in sfx.validate([sample_cue(1.0, fallback="intro_swell")], 20)), "synthesized fallback key is rejected")
+
 # 1. frequency budget
-dense = [{"t": 1.0 + i * 0.3, "sfx": "soft_tap"} for i in range(6)]
+dense = [sample_cue(1.0 + i * 0.3) for i in range(6)]
 check(any("apart" in e for e in sfx.validate(dense, 20)), "cues closer than 0.8 s are rejected")
-check(any("cues/s" in e for e in sfx.validate([{"t": i * 1.0, "sfx": "soft_tap"} for i in range(20)], 20)), "more than one cue per 1.5 s on average is rejected")
-check(any("keys" in e for e in sfx.validate([{"t": 1, "sfx": "typing", "dur": 1.0, "chars": 40, "every": 1}], 20)), "a typing passage over 16 keys / 10 keys per s is rejected")
-check(not sfx.validate([{"t": 1, "sfx": "soft_tap"}, {"t": 4, "sfx": "soft_tap"}], 20), "a sparse sheet passes")
-check(sfx.validate([{"t": 1, "sfx": "soft_tap"}], 20, "loud"), "an unknown profile is rejected")
+check(any("cues/s" in e for e in sfx.validate([sample_cue(i * 1.0) for i in range(20)], 20)), "more than one cue per 1.5 s on average is rejected")
+check(not sfx.validate([sample_cue(1.0), sample_cue(4.0)], 20), "a sparse sheet passes")
+check(sfx.validate([sample_cue(1.0)], 20, "loud"), "an unknown profile is rejected")
 
 # 1b. impact profile budget: layer stacks count as one accent; layers, accents and bursts stay bounded
 def stacked(accents, layers, gap=1.5, step=0.03, at=0.0):
-    return [{"t": round(at + i * gap + k * step, 3), "sfx": "soft_tap"} for i in range(accents) for k in range(layers)]
+    return [sample_cue(round(at + i * gap + k * step, 3)) for i in range(accents) for k in range(layers)]
 
 hit_sheet = stacked(6, 8)                                             # six hits of eight layers, one every 1.5 s
 check(not sfx.validate(hit_sheet, 6 * 1.5 + 1, "impact"), "impact profile accepts eight-layer hit stacks")
@@ -36,30 +53,32 @@ check(any("accents/s" in e for e in sfx.validate(stacked(30, 1, gap=1.0), 30, "i
 check(any("within 10s" in e for e in sfx.validate(stacked(11, 1, gap=0.85), 34, "impact")), "more than 10 accents within 10 s is rejected")
 
 # 2. brightness and tonality guard: a bell and white noise must be rejected
-orig = sfx.RENDER["soft_tap"]
-sfx.RENDER["soft_tap"] = lambda rng, c: sfx.stereo(sfx.bell([(1568, .5, .9), (2349, .2, .5)], 1.3), 0)
-a = []; sfx.mix([{"t": 0.2, "sfx": "soft_tap"}], 2.0, audit=a)
+orig_sample = sfx.RENDER["sample"]
+orig_layer = sfx.layer_slice
+sfx.RENDER["sample"] = lambda rng, c: test_bell_stereo()
+a = []; sfx.mix([sample_cue(0.2)], 2.0, audit=a)
 check(any("bell" in e for e in a), "a ding / bell is rejected by the tonality guard")
-sfx.RENDER["soft_tap"] = lambda rng, c: sfx.stereo(np.random.default_rng(1).standard_normal(48000) * 0.3, 0)
-a = []; sfx.mix([{"t": 0.2, "sfx": "soft_tap"}], 2.0, audit=a)
+sfx.RENDER["sample"] = lambda rng, c: np.repeat((np.random.default_rng(1).standard_normal(48000) * 0.3)[:, None], 2, axis=1)
+a = []; sfx.mix([sample_cue(0.2)], 2.0, audit=a)
 check(any("bright" in e for e in a), "hissy / bright noise is rejected by the brightness guard")
-a = []; sfx.mix([{"t": 0.2, "sfx": "soft_tap", "allow_bright": True}], 2.0, audit=a)
+a = []; sfx.mix([sample_cue(0.2, allow_bright=True)], 2.0, audit=a)
 check(any("bright" in e for e in a), "allow_bright without a reason does not waive the guard")
-a = []; sfx.mix([{"t": 0.2, "sfx": "soft_tap", "allow_bright": True, "reason": "test hiss"}], 2.0, audit=a)
+a = []; sfx.mix([sample_cue(0.2, allow_bright=True, reason="test hiss")], 2.0, audit=a)
 check(not a, "allow_bright with a reason waives the guard")
-sfx.RENDER["soft_tap"] = orig
-a = []; sfx.mix([{"t": 0.2, "sfx": "soft_tap"}, {"t": 2.0, "sfx": "typing", "dur": 0.9, "chars": 16, "every": 2}], 4.0, audit=a)
-check(not a, "the shipped soft tap and typewriter pass the guards")
+sfx.RENDER["sample"] = orig_sample
+a = []; sfx.mix([sample_cue(0.2), sample_cue(2.0, file="嗖嗖声/呼啸风声 01.wav", dur=0.9)], 4.0, audit=a)
+check(not a, "soft real library samples pass the guards")
+
 # impact profile: a blade shing passes its wider brightness limits, hiss and a bell still do not
 sword = [{"t": 0.2, "sfx": "sample", "file": "战斗/01_Sword_Sheath_Draw.wav", "start": 0.0, "dur": 0.6, "gain": 0.3, "allow_dramatic": True, "reason": "test"}]
 a = []; sfx.mix(sword, 2.0, audit=a, profile="impact")
 check(not a, "impact profile accepts the sword draw (centroid ~7.8 kHz) without a waiver")
 a = []; sfx.mix(sword, 2.0, audit=a)
 check(any("bright" in e for e in a), "the ambient guard still rejects the sword draw")
-sfx.RENDER["soft_tap"] = lambda rng, c: sfx.stereo(sfx.bell([(1568, .5, .9), (2349, .2, .5)], 1.3), 0)
-a = []; sfx.mix([{"t": 0.2, "sfx": "soft_tap"}], 2.0, audit=a, profile="impact")
+sfx.layer_slice = lambda c: test_bell_stereo()
+a = []; sfx.mix([sample_cue(0.2)], 2.0, audit=a, profile="impact")
 check(any("bell" in e for e in a), "impact profile still rejects a bell")
-sfx.RENDER["soft_tap"] = orig
+sfx.layer_slice = orig_layer
 
 # 3. loudness target
 cues = json.loads((ROOT / "examples/hd2d-texture-pipeline/audio.json").read_text(encoding="utf-8"))["cues"]
@@ -85,7 +104,6 @@ cat = sfx_library.load_catalog()
 check(cat and cat["files"], "assets/sfx/catalog.json exists and lists files")
 pol = cat["policy"]
 for rel, info in cat["files"].items():
-    check(info["category"] in pol["allowed"] + pol["reserve"], "%s sits in a known category" % rel) if False else None
     assert info["category"] in pol["allowed"] + pol["reserve"], rel
     assert (ROOT / "assets/sfx" / rel).is_file(), "catalog entry without file: " + rel
     assert Path(rel).suffix.lower() in sfx_library.AUDIO_EXT, "unsupported extension: " + rel
@@ -102,8 +120,8 @@ soft = next(r for r, i in cat["files"].items() if i["style"] == "soft")
 check(not sfx_library.check_cue({"file": soft}, cat), "a soft allowed sound passes")
 check("战斗" in pol["allowed"] and any(r.startswith("战斗/") for r in cat["files"]), "the 战斗 category is allowed and catalogued")
 
-# 5. shipped cue sheets pass the full check
-for sheet, dur in (("examples/hd2d-texture-pipeline/audio.json", 34.83), ("templates/audio.json", 9.6), ("projects/combat-hitfeel-v20/audio.json", 45.8)):
+# 5. shipped cue sheets pass the full check (all real samples, zero procedural sfx)
+for sheet, dur in (("examples/hd2d-texture-pipeline/audio.json", 34.83), ("templates/audio.json", 9.6), ("projects/combat-hitfeel-v20/audio.json", 45.8), ("projects/pp-video4/audio.json", 34.0)):
     iss = sfx.check_sheet(ROOT / sheet, dur)
     check(not iss, "%s passes the sound check %s" % (sheet, iss))
 

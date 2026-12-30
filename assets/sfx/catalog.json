@@ -6,7 +6,8 @@
    "相机",
    "氛围营造",
    "自然",
-   "战斗"
+   "战斗",
+   "交互"
   ],
   "reserve": [
    "神圣"
@@ -48,6 +49,136 @@
   "slash"
  ],
  "files": {
+  "交互/厚重木质落定.ogg": {
+   "category": "交互",
+   "duration": 0.31,
+   "style": "neutral",
+   "peak": 0.898,
+   "lufs": -19.3,
+   "centroid_hz": 123,
+   "above_3k": 0.0,
+   "tonal_db": 41.5
+  },
+  "交互/拖拽吸附落位.ogg": {
+   "category": "交互",
+   "duration": 0.19,
+   "style": "neutral",
+   "peak": 0.885,
+   "lufs": -17.3,
+   "centroid_hz": 855,
+   "above_3k": 0.0,
+   "tonal_db": 79.5
+  },
+  "交互/机械拨动开关.ogg": {
+   "category": "交互",
+   "duration": 0.61,
+   "style": "neutral",
+   "peak": 0.899,
+   "lufs": -22.4,
+   "centroid_hz": 396,
+   "above_3k": 0.019,
+   "tonal_db": 26.5
+  },
+  "交互/机械键盘段落轴.mp3": {
+   "category": "交互",
+   "duration": 0.14,
+   "style": "neutral",
+   "peak": 0.329,
+   "lufs": -26.6,
+   "centroid_hz": 2251,
+   "above_3k": 0.218,
+   "tonal_db": 19.9
+  },
+  "交互/机械键盘退格键.mp3": {
+   "category": "交互",
+   "duration": 0.22,
+   "style": "neutral",
+   "peak": 0.483,
+   "lufs": -27.7,
+   "centroid_hz": 2562,
+   "above_3k": 0.146,
+   "tonal_db": 20.2
+  },
+  "交互/柔和物理闷敲.ogg": {
+   "category": "交互",
+   "duration": 0.18,
+   "style": "soft",
+   "peak": 0.899,
+   "lufs": -15.0,
+   "centroid_hz": 97,
+   "above_3k": 0.0,
+   "tonal_db": 37.3
+  },
+  "交互/棚录鼠标点击.wav": {
+   "category": "交互",
+   "duration": 0.07,
+   "style": "neutral",
+   "peak": 0.354,
+   "lufs": -25.8,
+   "centroid_hz": 973,
+   "above_3k": 0.026,
+   "tonal_db": 31.5
+  },
+  "交互/清脆方块轻击.mp3": {
+   "category": "交互",
+   "duration": 0.76,
+   "style": "neutral",
+   "peak": 0.872,
+   "lufs": -19.2,
+   "centroid_hz": 1227,
+   "above_3k": 0.009,
+   "tonal_db": 43.8
+  },
+  "交互/经典办公键盘.wav": {
+   "category": "交互",
+   "duration": 0.25,
+   "style": "neutral",
+   "peak": 0.462,
+   "lufs": -28.0,
+   "centroid_hz": 2516,
+   "above_3k": 0.43,
+   "tonal_db": 15.6
+  },
+  "交互/质感确认点击.mp3": {
+   "category": "交互",
+   "duration": 0.28,
+   "style": "neutral",
+   "peak": 0.698,
+   "lufs": -18.5,
+   "centroid_hz": 1475,
+   "above_3k": 0.002,
+   "tonal_db": 64.5
+  },
+  "交互/轻木敲击.ogg": {
+   "category": "交互",
+   "duration": 0.27,
+   "style": "neutral",
+   "peak": 0.898,
+   "lufs": -22.3,
+   "centroid_hz": 348,
+   "above_3k": 0.0,
+   "tonal_db": 82.8
+  },
+  "交互/轻脆UI按键.ogg": {
+   "category": "交互",
+   "duration": 0.01,
+   "style": "neutral",
+   "peak": 0.599,
+   "lufs": -12.2,
+   "centroid_hz": 1807,
+   "above_3k": 0.0,
+   "tonal_db": 46.6
+  },
+  "交互/骰子抛落.ogg": {
+   "category": "交互",
+   "duration": 0.4,
+   "style": "neutral",
+   "peak": 0.751,
+   "lufs": -30.4,
+   "centroid_hz": 975,
+   "above_3k": 0.109,
+   "tonal_db": 15.7
+  },
   "嗖嗖声/呼啸风声 01.wav": {
    "category": "嗖嗖声",
    "duration": 1.0,
@@ -117,6 +248,16 @@
    "centroid_hz": 216,
    "above_3k": 0.009,
    "tonal_db": 13.2
+  },
+  "嗖嗖声/极速短空气滑音.mp3": {
+   "category": "嗖嗖声",
+   "duration": 0.32,
+   "style": "neutral",
+   "peak": 0.856,
+   "lufs": -19.0,
+   "centroid_hz": 926,
+   "above_3k": 0.022,
+   "tonal_db": 33.6
   },
   "嗖嗖声/柔和转场音效.mp3": {
    "category": "嗖嗖声",

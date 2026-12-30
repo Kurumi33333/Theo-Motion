@@ -5,7 +5,7 @@
   python scripts/sfx_library.py list      # print files with category, style and metrics
 
 Policy (decided with the owner of the library):
-  allowed   usable in a work                           嗖嗖声 相机 氛围营造 自然 战斗
+  allowed   usable in a work                           嗖嗖声 相机 氛围营造 自然 战斗 交互
   reserve   kept for future scenes, gate BLOCKs use     神圣
   excluded  not imported (siren/alarm/notification/...) 其他 城市
 A file whose name marks it as dramatic (epic, horror, alarm, heavy hits... in Chinese or English) is style "dramatic":
@@ -20,7 +20,7 @@ import sfx  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 LIB = ROOT / "assets/sfx"
-POLICY = {"allowed": ["嗖嗖声", "相机", "氛围营造", "自然", "战斗"], "reserve": ["神圣"], "excluded": ["其他", "城市"]}
+POLICY = {"allowed": ["嗖嗖声", "相机", "氛围营造", "自然", "战斗", "交互"], "reserve": ["神圣"], "excluded": ["其他", "城市"]}
 DRAMATIC = ["史诗", "惊悚", "恐怖", "暗黑", "紧张", "悬疑", "重压", "轰鸣", "撞击", "雷鸣", "激光", "警", "野火", "直升机", "飞机", "火箭", "心跳", "重低音", "高能", "戏剧", "呼啸撞击"]
 DRAMATIC_EN = ["epic", "impact", "boom", "heavy", "finisher", "cinematic", "charge", "slash"]   # matched case-insensitively (战斗 library)
 AUDIO_EXT = {".wav", ".mp3", ".m4a", ".ogg", ".flac"}
