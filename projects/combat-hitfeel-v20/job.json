@@ -11,7 +11,6 @@
       "start": 0.0,
       "en": "FULL IMPACT",
       "zh": "满配终结",
-      "icon": "palette",
       "wave": [
         670,
         350,
@@ -26,7 +25,6 @@
       "start": 2.15,
       "en": "STRIP ALL FX",
       "zh": "剥离特效",
-      "icon": "decompose",
       "wave": [
         310,
         305,
@@ -41,7 +39,6 @@
       "start": 6.2,
       "en": "01 NO EFFECTS",
       "zh": "无特效对比",
-      "icon": "layers",
       "wave": [
         480,
         465,
@@ -56,7 +53,6 @@
       "start": 8.2,
       "en": "02 MOTION",
       "zh": "动作节奏",
-      "icon": "sequence",
       "wave": [
         488,
         360,
@@ -71,7 +67,6 @@
       "start": 12.9,
       "en": "03 SLASH ARC",
       "zh": "刀光",
-      "icon": "transform",
       "wave": [
         300,
         365,
@@ -86,7 +81,6 @@
       "start": 15.3,
       "en": "04 AFTERIMAGE",
       "zh": "残影",
-      "icon": "layers",
       "wave": [
         480,
         478,
@@ -101,7 +95,6 @@
       "start": 17.7,
       "en": "05 SOUND",
       "zh": "打击音效",
-      "icon": "spectrum",
       "wave": [
         488,
         360,
@@ -116,7 +109,6 @@
       "start": 21.5,
       "en": "06 HIT FLASH",
       "zh": "闪白",
-      "icon": "focus",
       "wave": [
         650,
         338,
@@ -131,7 +123,6 @@
       "start": 24.2,
       "en": "07 CAM SHAKE",
       "zh": "震屏",
-      "icon": "spatial",
       "wave": [
         480,
         465,
@@ -146,7 +137,6 @@
       "start": 27.0,
       "en": "08 PARTICLES",
       "zh": "粒子",
-      "icon": "grid",
       "wave": [
         300,
         365,
@@ -161,7 +151,6 @@
       "start": 29.7,
       "en": "09 KNOCKBACK",
       "zh": "受击后退",
-      "icon": "decompose",
       "wave": [
         670,
         350,
@@ -176,7 +165,6 @@
       "start": 33.0,
       "en": "10 CAMERA",
       "zh": "镜头演出",
-      "icon": "search",
       "wave": [
         300,
         365,
@@ -191,7 +179,6 @@
       "start": 36.6,
       "en": "11 CRIT HIT",
       "zh": "暴击效果",
-      "icon": "result",
       "wave": [
         670,
         350,
@@ -206,7 +193,6 @@
       "start": 40.2,
       "en": "12 INK FREEZE",
       "zh": "风格化定格",
-      "icon": "palette",
       "wave": [
         480,
         465,
