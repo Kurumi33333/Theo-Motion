@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline frame rendering. Requires Python 3.10+, playwright, Chromium, FFmpeg/ffprobe, installed fonts."""
+from visual_audit import audit_image
 import argparse,base64,hashlib,io,json,math,shutil,subprocess,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -94,6 +95,20 @@ with sync_playwright() as pw:
   if canonical_role(e.get('role')) not in repo_registry['components']:
    assert e.get('mode')=='new' and e.get('onboarding')=='prototype-only','Unregistered role '+repr(e.get('role'))+' in element '+repr(e.get('id'))+' must be planned mode:"new" with onboarding:"prototype-only" (project-local prototype; not in the shared library)'
    prototype_only.append({'id':e['id'],'role':e['role'],'reason':e.get('reason','')})
+ visual_results=[]
+ previous_image=None
+ checkpoints=page.evaluate('JOB.visualReview || []')
+ if checkpoints:
+  if any(checkpoints[i]['t'] >= checkpoints[i+1]['t'] for i in range(len(checkpoints)-1)):
+   raise ValueError('visualReview checkpoints must be strictly chronological')
+  for checkpoint in checkpoints:
+   t=checkpoint['t']
+   page.evaluate('(t)=>window.renderAtTime(t)',t)
+   image,result=audit_image(page.screenshot(),checkpoint,previous_image)
+   if errors: raise RuntimeError(errors)
+   if result['errors']: raise ValueError('Visual checkpoint at %.2fs: %s'%(t,result['errors']))
+   visual_results.append({'t':t,**result})
+   previous_image=image
  for t in audit_times:
   events=page.evaluate('(t)=>{window.renderAtTime(t);return window.motionkitTrace()}',t)
   if errors:raise RuntimeError(errors)
@@ -104,7 +119,7 @@ with sync_playwright() as pw:
   if e['mode']=='reuse':assert e['api'] in observed[e['id']],'Missing executed API: '+e['id']
   else:
    for dep in e.get('dependencies',[]):assert observed[e['id']].intersection(registry['components'][registry['aliases'].get(dep,dep)]),'Missing executed dependency: '+e['id']+' '+dep
- a.out.with_suffix('.gate.json').write_text(json.dumps({'status':'PASS_RUNTIME_TRACE','sample_count':len(audit_times),'observed':{k:sorted(v) for k,v in observed.items()},'text_gate':text_seen,'limits':typo,'onboarding':{'registered_roles':len(repo_registry['components']),'prototype_only':prototype_only,'library_entry_required':bool(prototype_only)},'visual_review_required':True},indent=2),encoding='utf-8');
+ a.out.with_suffix('.gate.json').write_text(json.dumps({'status':'PASS_RUNTIME_TRACE','sample_count':len(audit_times),'observed':{k:sorted(v) for k,v in observed.items()},'text_gate':text_seen,'limits':typo,'onboarding':{'registered_roles':len(repo_registry['components']),'prototype_only':prototype_only,'library_entry_required':bool(prototype_only)},'visual_checkpoints':visual_results,'visual_review_required':True},indent=2),encoding='utf-8');
  if prototype_only: print('ONBOARDING: %d prototype-only element(s) are not in the shared library: %s' % (len(prototype_only), ', '.join(x['id']+' ('+x['role']+')' for x in prototype_only)))
  f0=frame(ts[3]);frame(ts[-1]);assert hashlib.sha256(f0).digest()==hashlib.sha256(frame(ts[3])).digest(),'Non-deterministic frame'
  board=Image.new('RGB',(1280,1040),'#071326');draw=ImageDraw.Draw(board)
