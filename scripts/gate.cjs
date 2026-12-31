@@ -4,6 +4,8 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const acorn=require('acorn'),walk=require('acorn-walk');
 const {auditRuntime:auditAsciiRuntime}=require('./ascii-density-gate.cjs');
 const root=path.resolve(__dirname,'..');
+const PROFILES=new Set(['mg','product-ui','game-fx','technical']);
+function profileOf(job){return job.profile===undefined?'mg':job.profile}
 const reg=JSON.parse(fs.readFileSync(path.join(root,'component-registry.json'),'utf8'));
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'brand/theoryu.tokens.json'),'utf8'));
 const titlePlate=manifest.geometry&&manifest.geometry.titlePlate;
@@ -17,6 +19,19 @@ function literalNumber(node){
 }
 function check(job,source,plan,mode='code'){
  const issues=[],review=[],fail=(code,msg)=>issues.push({code,msg});
+ const profile=profileOf(job);
+ if(!PROFILES.has(profile))fail('PROFILE_UNKNOWN','Unknown work profile: '+profile);
+ if(job.visualReview!==undefined&&!Array.isArray(job.visualReview))fail('VISUAL_REVIEW_SCHEMA','visualReview must be an array');
+ if(['product-ui','game-fx','technical'].includes(profile)&&(!Array.isArray(job.visualReview)||!job.visualReview.length))fail('VISUAL_REVIEW_REQUIRED','Declare visualReview checkpoints for this profile');
+ for(const v of Array.isArray(job.visualReview)?job.visualReview:[]){
+  if(!v||!Number.isFinite(v.t)||v.t<0||!Number.isFinite(job.duration)||v.t>=job.duration||!Array.isArray(v.roi)||v.roi.length!==4||!v.roi.every(Number.isFinite)||v.roi[0]<0||v.roi[1]<0||v.roi[2]<=0||v.roi[3]<=0||v.roi[0]+v.roi[2]>1||v.roi[1]+v.roi[3]>1)fail('VISUAL_REVIEW_SCHEMA','Each checkpoint requires valid t and normalized roi [x,y,w,h]');
+  for(const [key,max] of [['minContrast',127.5],['minFocusRatio',10],['minChange',255]])if(v&&v[key]!==undefined&&(!Number.isFinite(v[key])||v[key]<0||v[key]>max))fail('VISUAL_REVIEW_SCHEMA','Invalid '+key);
+ }
+ if(job.visualEvents!==undefined){
+  if(!Array.isArray(job.visualEvents))fail('VISUAL_EVENTS','visualEvents must be an array');
+  else for(const e of job.visualEvents)if(!e||![e.zoomInEnd,e.click,e.stateChange,e.zoomOutStart].every(Number.isFinite)||!(0<=e.zoomInEnd&&e.zoomInEnd<=e.click&&e.click<=e.stateChange&&e.stateChange<=e.zoomOutStart&&e.zoomOutStart<job.duration))fail('CLICK_CAUSAL_WINDOW','Invalid declared event order');
+  else if(!Array.isArray(job.visualReview)||!job.visualReview.some(v=>v&&v.t===e.click)||!job.visualReview.some(v=>v&&v.t===e.stateChange&&v.minChange>0))fail('VISUAL_EVENT_EVIDENCE','Declare click and stateChange checkpoints with minChange on stateChange');
+ }
  if(!titlePlate||!Number.isInteger(titlePlate.maxChars)||titlePlate.maxChars<1||!(typeof titlePlate.maxWidthRatio==='number'&&titlePlate.maxWidthRatio>=1)){
   fail('TITLE_PLATE_TOKEN','geometry.titlePlate limits missing or invalid in brand/theoryu.tokens.json');
   return {status:'BLOCK',issues,review};
@@ -57,11 +72,11 @@ function check(job,source,plan,mode='code'){
    for(const d of e.dependencies||[]){if(!reg.components[canonical(d)])fail('UNKNOWN_DEPENDENCY',e.id+': '+d)}
   }
  }
- if(job.style!=='geometry-plates')fail('PROFILE','New projects must use geometry-plates');
+ if(profile==='mg'&&job.style!=='geometry-plates')fail('PROFILE','New projects must use geometry-plates');
  const onboarding=review.map(r=>({id:r.id,role:r.role,action:r.onboarding,library:false,hint:'project-local prototype; not collected on the shelf; register it in the shared library (runtime function + component-registry.json components/library + preview DEMOS demo + unregistered-function rule + relock + version bump) before another work can reuse it'}));
  {
   const ch=Array.isArray(job.chapters)?job.chapters:[],MIN_WAVE_DELTA=160;
-  for(let i=1;i<ch.length;i++){const a=ch[i-1].wave,b=ch[i].wave;if(!Array.isArray(a)||!Array.isArray(b))continue;
+  for(let i=1;profile==='mg'&&i<ch.length;i++){const a=ch[i-1].wave,b=ch[i].wave;if(!Array.isArray(a)||!Array.isArray(b))continue;
    const d=[0,1,2,3].reduce((t,k)=>t+Math.abs((Number(b[k])||0)-(Number(a[k])||0)),0);
    if(d<MIN_WAVE_DELTA)fail('WAVE_POSE_DELTA','chapters '+i+' -> '+(i+1)+': background wave pose changes by only '+d+' (min '+MIN_WAVE_DELTA+', sum of |dx|+|dy|+|d roll|+|d size| on wave[0..3]). The background must visibly move between shots; give each chapter its own pose (reference work: 229-629)');}
  }
@@ -202,32 +217,39 @@ if(require.main===module){
     if(job.background!==sel)r.issues.push({code:'BACKGROUND_MISMATCH',msg:'job.background "'+job.background+'" differs from preset-selection.json preset "'+sel+'". The user\'s choice is final'});
    }else if(!process.argv.includes('--user-unavailable'))r.issues.push({code:'BACKGROUND_NOT_ASKED',msg:'preset-selection.json not found. Run npm run picker:serve, give the user http://127.0.0.1:4780/picker and wait for their choice. Use --user-unavailable only when the user said they cannot choose or it is a non-interactive run'});
   }
-  if(mode==='code'&&!r.heroText)r.issues.push({code:'TEXT_CLOSEUP',msg:'No text close-up shot: draw at least one text()/en() call with size >= 96 as a full-screen typographic hero beat (push-in / magnifier lens, staggered entrance and exit)'});
-  if(mode==='code'&&r.heroText&&!r.icon3d)r.issues.push({code:'TEXT_CLOSEUP_ICON',msg:'The text close-up needs a 3D icon beside the hero word: call solid3d(kind,cx,cy,radius,rx,ry,rz,lit) with kind crystal | cube | die | core | stack | pyramid | cylinder | sphere | ring | arrow | gem | voxels (or draw a project-local drawXxx3D solid). Animate rx/ry/rz and lit so it rotates and lights up'});
+  if(mode==='code'&&profileOf(job)==='mg'&&!r.heroText)r.issues.push({code:'TEXT_CLOSEUP',msg:'No text close-up shot: draw at least one text()/en() call with size >= 96 as a full-screen typographic hero beat (push-in / magnifier lens, staggered entrance and exit)'});
+  if(mode==='code'&&profileOf(job)==='mg'&&r.heroText&&!r.icon3d)r.issues.push({code:'TEXT_CLOSEUP_ICON',msg:'The text close-up needs a 3D icon beside the hero word: call solid3d(kind,cx,cy,radius,rx,ry,rz,lit) with kind crystal | cube | die | core | stack | pyramid | cylinder | sphere | ring | arrow | gem | voxels (or draw a project-local drawXxx3D solid). Animate rx/ry/rz and lit so it rotates and lights up'});
   if(mode==='code'&&r.solidStatic)r.issues.push({code:'SOLID3D_MOTION',msg:'solid3d() needs the 9th argument {t,start,end,from} so the icon has an entrance (fade + spring slide + light ramp) and an exit (fade + slide back + spin), as in the reference work'});
   if(mode==='code'&&job.audio!=='none'){
    const sheet=path.join(project,'audio.json');
    if(!fs.existsSync(sheet))r.issues.push({code:'AUDIO_MISSING',msg:'No audio.json: every work has sound design (sparse, restrained). Add PROJECT/audio.json (see templates/audio.json and docs/constraints.md Sound effects) or declare job.audio:"none" for a silent work'});
    else{
     const cp=require('child_process');
+    let ran=false;
     for(const py of ['python','python3']){
      const res=cp.spawnSync(py,[path.resolve(__dirname,'sfx.py'),'check',sheet,'--duration',String(job.duration)],{encoding:'utf8'});
      if(res.error)continue;
-     try{for(const i of JSON.parse(res.stdout).issues)r.issues.push(i)}catch(e){r.issues.push({code:'AUDIO_RENDER',msg:'sfx.py check failed: '+String(res.stderr||res.stdout).slice(0,300)})}
+     ran=true;
+     try{if(res.status!==0)throw Error('checker failed');for(const i of JSON.parse(res.stdout).issues)r.issues.push(i)}catch(e){r.issues.push({code:'AUDIO_RENDER',msg:'sfx.py check failed: '+String(res.stderr||res.stdout).slice(0,300)})}
      break;
     }
+    if(!ran)r.issues.push({code:'AUDIO_CHECK_FAILED',msg:'No Python interpreter available for audio validation'});
    }
   }
   if(mode==='code'&&job.assetsFile){
    const assetsPath=path.resolve(project,job.assetsFile);
-   if(fs.existsSync(assetsPath)){
+   if(!fs.existsSync(assetsPath))r.issues.push({code:'ASSET_MISSING',msg:assetsPath});
+   else{
     const cp=require('child_process');
+    let ran=false;
     for(const py of ['python3','python']){
      const res=cp.spawnSync(py,[path.resolve(__dirname,'chroma_key_safe.py'),'--check-json',assetsPath],{encoding:'utf8'});
      if(res.error)continue;
-     try{for(const i of JSON.parse(res.stdout).issues)r.issues.push(i)}catch(e){}
+     ran=true;
+     try{if(res.status!==0)throw Error('checker failed');for(const i of JSON.parse(res.stdout).issues)r.issues.push(i)}catch(e){r.issues.push({code:'ASSET_CHECK_FAILED',msg:String(res.stderr||e).slice(0,300)})}
      break;
     }
+    if(!ran)r.issues.push({code:'ASSET_CHECK_FAILED',msg:'No Python interpreter available'});
    }
   }
   const smokeIdx=process.argv.indexOf('--smoke');
