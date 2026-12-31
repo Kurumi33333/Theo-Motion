@@ -142,3 +142,14 @@ console.log('PASS progress bar and header icon prohibitions');
  assert(logoRev.review.some(r => r.id === "brand_logo"), "Expected BRAND_LOGO_PLACEHOLDER review");
  console.log("PASS brand logo placeholder review");
 }
+
+{
+ const p=reuse;
+ const ui={...job,profile:'product-ui',duration:10,visualReview:[{t:1,roi:[0,0,.5,.5]}]};
+ assert(!check(ui,"function drawContent(t){element('p',()=>text('x',1,2,24))}",p).issues.some(i=>i.code==='PROFILE'));
+ assert(check({...ui,visualReview:[]},'',p,'plan').issues.some(i=>i.code==='VISUAL_REVIEW_REQUIRED'));
+ assert(check({...ui,profile:'unknown'},'',p,'plan').issues.some(i=>i.code==='PROFILE_UNKNOWN'));
+ assert(check({...ui,visualEvents:[{zoomInEnd:3,click:2,stateChange:4,zoomOutStart:5}]},'',p,'plan').issues.some(i=>i.code==='CLICK_CAUSAL_WINDOW'));
+ assert(check({...ui,visualReview:[{t:1,roi:[0,0,2,1]}]},'',p,'plan').issues.some(i=>i.code==='VISUAL_REVIEW_SCHEMA'));
+ console.log('PASS profile and checkpoint validation');
+}
